@@ -192,13 +192,9 @@ pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px
             <dt>Created / updated</dt><dd>11:51:12 UTC / 11:52:03 UTC</dd>
             <dt>Expires</dt><dd><span id="expiresIn">4m 46s</span> <span class="note">(settle timeout 7m from allowed_at, DB clock)</span></dd>
           </dl>
-          <p class="note" style="margin-top:8px">For a YBA task lease (owner_type <code>yba</code>, phase <code>yba_task</code>), Owner UID is the task UUID and links to the task; pod, cluster and the server fields are empty.</p>
           <div style="margin-top:10px"><div class="bar"><span id="ttlBar" style="width:32%"></span></div></div>
-          <div class="callout info" style="margin-top:12px">Other evictions in this universe get <b>429 Too Many Requests</b> with <span class="mono">Waiting for the previously evicted server to go down: yb-prod-payments/yb-tserver-2 …</span> until this server is seen down or restarted, or the row expires. kubectl drain and autoscalers retry automatically. That message is returned to the caller and isn't stored in the row.</div>
-          <p class="note">The <code>reason</code> column holds the result of this pod's own check: empty while <code>validating</code>, <span class="mono">Eviction safe</span> for <code>validation_passed</code>, and <span class="mono">Eviction unsafe: &lt;yb-admin detail&gt;</span> or <span class="mono">Eviction safety check failed: &lt;error&gt;</span> for <code>validation_failed</code>. A YBA task lease has none.</p>
         </div>
-        <div class="row spread">
-          <span class="note">Times are from the universe's YSQL clock, the same clock drain-guard uses.</span>
+        <div class="row" style="justify-content:flex-end">
           <button class="btn danger" type="button" id="unlockBtn">Unlock…</button>
         </div>
       </div>
@@ -209,15 +205,15 @@ pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px
         <p class="note" style="margin-top:-4px">One Helm release per Kubernetes cluster and namespace of the universe. Read from each cluster when the page loads: the ValidatingWebhookConfiguration, the Deployment and the webhook Certificate.</p>
         <div class="table-wrap">
         <table>
-          <thead><tr><th>Kubernetes cluster / namespace</th><th>State</th><th>Webhook</th><th>Ready pods</th><th>Cert expires</th><th>Chart</th></tr></thead>
+          <thead><tr><th>Kubernetes cluster / namespace</th><th>Status</th><th>Ready pods</th><th>Cert expires</th><th>Chart</th></tr></thead>
           <tbody>
-            <tr><td>aws-london<div class="note mono">yb-prod-payments</div></td><td><span class="pill ok">Installed</span></td><td><span class="pill ok">Registered</span></td><td>2/2</td><td>83 days</td><td class="mono">2025.2.1</td></tr>
-            <tr><td>aws-frankfurt<div class="note mono">yb-prod-payments</div></td><td><span class="pill ok">Installed</span></td><td><span class="pill ok">Registered</span></td><td>2/2</td><td>83 days</td><td class="mono">2025.2.1</td></tr>
-            <tr><td>gke-dublin<div class="note mono">yb-prod-payments</div></td><td><span class="pill ok">Installed</span></td><td><span class="pill ok">Registered</span></td><td>2/2</td><td>83 days</td><td class="mono">2025.2.1</td></tr>
+            <tr><td>aws-london<div class="note mono">yb-prod-payments</div></td><td><span class="pill ok">Healthy</span></td><td>2/2</td><td>83 days</td><td class="mono">2025.2.1</td></tr>
+            <tr><td>aws-frankfurt<div class="note mono">yb-prod-payments</div></td><td><span class="pill ok">Healthy</span></td><td>2/2</td><td>83 days</td><td class="mono">2025.2.1</td></tr>
+            <tr><td>gke-dublin<div class="note mono">yb-prod-payments</div></td><td><span class="pill ok">Healthy</span></td><td>2/2</td><td>83 days</td><td class="mono">2025.2.1</td></tr>
           </tbody>
         </table>
         </div>
-        <p class="note">Registered: the ValidatingWebhookConfiguration exists with this release's service, caBundle and failurePolicy. With failurePolicy Fail, evictions in a cluster whose webhook pods aren't ready fail, so drains there stop.</p>
+        <p class="note">Healthy: installed, webhook registered and drain-guard pods ready.</p>
         <h3 style="margin-top:14px">Configuration in effect</h3>
         <dl class="kv">
           <dt>tserver min available</dt><dd>5 <span class="note">(derived by YBA: universe-wide tservers − 1, read replicas included; updated on every edit)</span></dd>
@@ -401,9 +397,7 @@ pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px
   // Lock card: held (sample validation_passed row) or free (no live drain_lock row)
   var heldLockHTML = $('#lockBody').innerHTML;
   var freeLockHTML =
-    '<p>No live <code>drain_lock</code> row for this universe: either there is no row, or its <code>expires_at</code> has passed, which drain-guard treats the same.</p>' +
-    '<div class="callout ok">The next eviction request takes the lock and runs the safety checks. Evictions are checked one at a time across all Kubernetes clusters of the universe.</div>' +
-    '<p class="note">A YBA task that takes pods down (upgrade, restart, edit, resize) takes this lock as a lease while it runs, and it appears here as held by that task.</p>';
+    '<div class="callout ok">No lock is held. The next eviction request takes the lock and runs the safety checks.</div>';
   function setLock(state) {
     var held = state === 'held';
     $('#phasePill').className = 'pill ' + (held ? 'warn' : 'ok');
