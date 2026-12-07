@@ -176,15 +176,19 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
         </div>
         <div id="lockBody">
           <dl class="kv">
-            <dt>Holder</dt><dd>Eviction of <span class="mono">yb-prod-payments/yb-tserver-2</span></dd>
-            <dt>Server type</dt><dd>tserver</dd>
-            <dt>Kubernetes cluster</dt><dd>aws-london</dd>
+            <dt>Pod</dt><dd class="mono">yb-prod-payments/yb-tserver-2</dd>
+            <dt>Owner type</dt><dd>tserver</dd>
             <dt>Owner UID</dt><dd class="mono">5f0c7a1e-91d2-4c0b-8a77-0e6b2a1d3c54 <span class="note">(pod UID)</span></dd>
-            <dt>Taken by</dt><dd class="mono">aws-london/yb-drain-guard-7d9c5-x2kq4</dd>
+            <dt>Kubernetes cluster</dt><dd>aws-london</dd>
             <dt>Reason</dt><dd>are_nodes_safe_to_take_down passed; waiting for the tserver to be reported not ALIVE or restarted</dd>
-            <dt>Created</dt><dd>11:52:03 UTC (2m 14s ago)</dd>
-            <dt>Expires</dt><dd><span id="expiresIn">4m 46s</span> <span class="note">(--eviction-settle-timeout 7m, DB clock)</span></dd>
+            <dt>Server allowed down</dt><dd class="mono">8a3e1c90b7d24f6e9c1d5b2a7e4f3c10 <span class="note">(server_uuid)</span></dd>
+            <dt>Server host</dt><dd class="mono">yb-tserver-2.yb-tservers.yb-prod-payments.svc.cluster.local</dd>
+            <dt>Instance seqno</dt><dd class="mono">1765108321845672</dd>
+            <dt>Allowed at</dt><dd>11:52:03 UTC (2m 14s ago)</dd>
+            <dt>Created / updated</dt><dd>11:51:12 UTC / 11:52:03 UTC</dd>
+            <dt>Expires</dt><dd><span id="expiresIn">4m 46s</span> <span class="note">(settle timeout 7m from allowed_at, DB clock)</span></dd>
           </dl>
+          <p class="note" style="margin-top:8px">For a YBA task lease (owner_type <code>yba</code>, phase <code>yba_task</code>), Owner UID is the task UUID and links to the task; pod, cluster and the server fields are empty.</p>
           <div style="margin-top:10px"><div class="bar"><span id="ttlBar" style="width:32%"></span></div></div>
           <div class="callout info" style="margin-top:12px">Other evictions in this universe get <b>429 Too Many Requests</b> until this server settles or the row expires. kubectl drain and autoscalers retry automatically.</div>
         </div>
@@ -374,7 +378,8 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
       <dl class="kv" style="margin-bottom:14px">
         <dt>Phase</dt><dd>validation_passed</dd>
         <dt>Pod</dt><dd class="mono">yb-prod-payments/yb-tserver-2</dd>
-        <dt>Lock created</dt><dd>11:52:03.418 UTC</dd>
+        <dt>Owner UID</dt><dd class="mono">5f0c7a1e-91d2-4c0b-8a77-0e6b2a1d3c54</dd>
+        <dt>Created</dt><dd>11:51:12.418 UTC</dd>
       </dl>
       <p class="note">Only this lock row is released. If the lock changed since this page loaded, nothing is released and the page reloads. The action is recorded in the audit log.</p>
       <div class="field"><label for="confirmName">Type the universe name to confirm</label><input type="text" id="confirmName" placeholder="prod-payments-k8s" autocomplete="off"></div>
