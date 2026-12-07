@@ -196,7 +196,6 @@ pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px
             <dt>Created / updated</dt><dd>11:51:12 UTC / 11:52:03 UTC</dd>
             <dt>Expires</dt><dd><span id="expiresIn">4m 46s</span> <span class="note">(settle timeout 7m from allowed_at, DB clock)</span></dd>
           </dl>
-          <div style="margin-top:10px"><div class="bar"><span id="ttlBar" style="width:32%"></span></div></div>
         </div>
       </div>
 
@@ -491,11 +490,10 @@ pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px
   });
 
   // Countdown on the lock
-  var left = 4 * 60 + 46, total = 7 * 60;
+  var left = 4 * 60 + 46;
   setInterval(function () {
     if (left <= 0 || !$('#expiresIn')) return;
     left--; $('#expiresIn').textContent = Math.floor(left / 60) + 'm ' + (left % 60) + 's';
-    $('#ttlBar').style.width = Math.round((total - left) / total * 100) + '%';
   }, 1000);
   var ago = 4;
   setInterval(function () { ago++; $('#refreshed').textContent = 'Refreshed ' + ago + 's ago'; }, 1000);
