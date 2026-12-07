@@ -210,7 +210,7 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
         </div>
         <h3 style="margin-top:14px">Configuration in effect</h3>
         <dl class="kv">
-          <dt>tserver min available</dt><dd>5 <span class="note">(universe-wide, read replicas included)</span></dd>
+          <dt>tserver min available</dt><dd>5 <span class="note">(derived by YBA: universe-wide tservers − 1, read replicas included; updated on every edit)</span></dd>
           <dt>master min available</dt><dd>2</dd>
           <dt>Timeouts</dt><dd>validation wait 20s · check 2m · eviction settle 7m · heartbeat 10s · readiness lag 30s <span class="note">(runtime config <code>yb.drain_guard.*</code>)</span></dd>
           <dt>Guarded pod regex</dt><dd class="mono">^yb-prod-payments-(yb-master|yb-tserver)-\d+$</dd>
@@ -347,7 +347,7 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
         <h2>Open questions</h2>
         <ul style="margin:0; padding-left:18px">
           <li>Where eviction history lives: drain-guard logs only today. A metrics counter by decision and reason is enough for the chart; the table needs a small event table or log query.</li>
-          <li>Whether the min-available values are user-editable or always derived from RF and node counts (and updated on every edit universe).</li>
+          <li>tserver min available is always derived from the universe's tserver count and re-set by every task that changes it (edit universe, add or remove read replica). Whether master min available should be derived the same way (a majority of masters).</li>
           <li>Whether enabling is allowed for universes on a DB version without are_nodes_safe_to_take_down, or blocked by the pre-check.</li>
         </ul>
       </div>
@@ -368,7 +368,6 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
       <div id="enableFields">
         <div class="callout ok">Pre-checks passed: DB 2025.2.1.0 supports are_nodes_safe_to_take_down · YSQL enabled · 3 Kubernetes clusters reachable.</div>
         <div class="grid g2" style="gap:12px">
-          <div class="field"><label for="tsMin">tserver min available</label><input type="number" id="tsMin" value="5" min="1"><div class="help">Other tservers that must stay available. Default: total tservers − 1, read replicas included.</div></div>
           <div class="field"><label for="mMin">master min available</label><input type="number" id="mMin" value="2" min="1"><div class="help">Default: a majority of masters (RF 3 → 2).</div></div>
         </div>
         <div class="field">
