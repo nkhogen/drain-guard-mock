@@ -216,7 +216,7 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
         <h3 style="margin-top:14px">Configuration in effect</h3>
         <dl class="kv">
           <dt>tserver min available</dt><dd>5 <span class="note">(derived by YBA: universe-wide tservers − 1, read replicas included; updated on every edit)</span></dd>
-          <dt>master min available</dt><dd>2</dd>
+          <dt>master min available</dt><dd>2 <span class="note">(derived by YBA: a majority of masters)</span></dd>
           <dt>Timeouts</dt><dd>validation wait 20s · check 2m · eviction settle 7m · heartbeat 10s · readiness lag 30s <span class="note">(runtime config <code>yb.drain_guard.*</code>)</span></dd>
           <dt>Guarded pod regex</dt><dd class="mono">^yb-prod-payments-(yb-master|yb-tserver)-\d+$</dd>
         </dl>
@@ -319,7 +319,7 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
         <h2>Open questions</h2>
         <ul style="margin:0; padding-left:18px">
           <li>Eviction history and metrics are left out for now. The page shows only state YBA can read: its own deployment records, the Kubernetes resources and the lock row.</li>
-          <li>tserver min available is always derived from the universe's tserver count and re-set by every task that changes it (edit universe, add or remove read replica). Whether master min available should be derived the same way (a majority of masters).</li>
+          <li>The Configure dialog is only Enable / Disable. Everything else is set by YBA: tserver and master min available (from the server counts, re-set by every task that changes them), lock database access, replicas, certificates and pod regex (from the universe and its zones), and timeouts (runtime config). Which runtime config keys to expose for the rest, e.g. replicas per cluster.</li>
           <li>Whether enabling is allowed for universes on a DB version without are_nodes_safe_to_take_down, or blocked by the pre-check.</li>
         </ul>
       </div>
@@ -337,24 +337,7 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
         <div class="help">Deploys one admission webhook per Kubernetes cluster of this universe. It checks each pod eviction (node drain, cluster autoscaler) against the universe's health and denies unsafe ones with HTTP 429. Pod deletes and YBA's own rolling restarts are not gated.</div>
       </div>
 
-      <div id="enableFields">
-        <div class="callout ok">Pre-checks passed: DB 2025.2.1.0 supports are_nodes_safe_to_take_down · YSQL enabled · 3 Kubernetes clusters reachable.</div>
-        <div class="grid g2" style="gap:12px">
-          <div class="field"><label for="mMin">master min available</label><input type="number" id="mMin" value="2" min="1"><div class="help">Default: a majority of masters (RF 3 → 2).</div></div>
-        </div>
-        <div class="field">
-          <label>Lock database access</label>
-          <label class="radio"><input type="radio" name="dbmode" checked> <span><b>Network</b> (YSQL on port 5433)<br><span class="note">Needs the drain-guard pods to reach the tservers' YSQL service in every cluster.</span></span></label>
-          <label class="radio"><input type="radio" name="dbmode"> <span><b>Through a tserver pod</b> (pods/exec, Unix socket)<br><span class="note">For clusters where YSQL isn't reachable over the network. Grants drain-guard pods/exec on the tserver pods.</span></span></label>
-        </div>
-        <details>
-          <summary style="cursor:pointer; color:var(--accent)">Advanced</summary>
-          <div class="grid g2" style="gap:12px; margin-top:10px">
-            <div class="field"><label for="rep">Webhook replicas per cluster</label><input type="number" id="rep" value="2" min="1"></div>
-          </div>
-          <div class="note">Timeouts (validation wait, check timeout, eviction settle timeout, heartbeat timeout, readiness lag) come from YBA runtime config, not this dialog. Guarded pod regex, master addresses, certificates and the pod address template are set by YBA from the universe and its zones.</div>
-        </details>
-      </div>
+      <div id="enableFields"></div>
 
       <div id="disableFields" style="display:none">
         <div class="callout warn">Disabling removes the webhooks. Node drains and autoscalers can then evict any number of this universe's masters and tservers at once.</div>
@@ -434,8 +417,9 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
     $('#dgEnabledLbl').textContent = on ? 'Drain Guard enabled' : 'Drain Guard disabled';
     $('#enableFields').style.display = on ? '' : 'none';
     $('#disableFields').style.display = on ? 'none' : '';
-    $('#cfgApply').textContent = on === enabled ? 'Apply' : (on ? 'Enable Drain Guard' : 'Disable Drain Guard');
+    $('#cfgApply').textContent = on ? 'Enable Drain Guard' : 'Disable Drain Guard';
     $('#cfgApply').className = 'btn ' + (!on && enabled ? 'danger' : 'primary');
+    $('#cfgApply').disabled = on === enabled;
   }
   $('#dgEnabled').addEventListener('change', syncCfg);
   $('#cfgApply').addEventListener('click', function () {
