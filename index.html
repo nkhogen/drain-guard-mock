@@ -278,9 +278,10 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
         <ol class="steps">
           <li><div class="t">Remove ValidatingWebhookConfiguration from each cluster<div class="m">First, so drains stop being gated before the webhook goes away</div></div></li>
           <li><div class="t">Uninstall yb-drain-guard Helm releases</div></li>
-          <li><div class="t">Release any <code>drain_lock</code> row for this universe</div></li>
-          <li><div class="t">Optional: drop <code>yb_drain_guard</code> database and <code>drain_guard</code> role<div class="m">Off by default, so re-enabling keeps the schema</div></div></li>
+          <li><div class="t">Drop the <code>yb_drain_guard</code> database (and its <code>drain_lock</code> table) and the <code>drain_guard</code> role<div class="m">Always, after the webhooks are gone, so no eviction is sent to a webhook whose table is missing. DROP … IF EXISTS, so a retry is safe</div></div></li>
+          <li><div class="t">Delete the <code>yb-drain-guard-db</code> password Secret in each namespace</div></li>
         </ol>
+        <div class="anno"><b>Lease after disable.</b> With drain-guard disabled there is no <code>drain_lock</code> table, so YBA tasks that take pods down skip the lease instead of retrying it. They decide from the universe's drain-guard state, not from a failed query, so a lock database that is merely unreachable on an enabled universe still makes them keep retrying.</div>
         <div class="anno"><b>Failure and retry.</b> Each step is idempotent: Helm upgrade --install, CREATE … IF NOT EXISTS, migrate up skips applied versions. A failed task can be retried from the task page. If the task fails after the webhook was registered in some clusters but not all, the status page shows the partial state and "Configure Drain Guard" offers Retry or Disable.</div>
         <div class="anno"><b>Other YBA tasks.</b> Upgrade, restart, edit, resize and node replacement hold the same <code>drain_lock</code> row as a lease (phase <code>yba_task</code>) while they take pods down. The status page shows that as "Held by YBA task" with a link to the task.</div>
       </div>
@@ -386,8 +387,7 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
 
       <div id="disableFields" style="display:none">
         <div class="callout warn">Disabling removes the webhooks. Node drains and autoscalers can then evict any number of this universe's masters and tservers at once.</div>
-        <label class="toggle"><input type="checkbox" id="dropDb"> Also drop the <code>yb_drain_guard</code> database and <code>drain_guard</code> role</label>
-        <div class="help" style="margin-top:4px">Leave unchecked to keep the schema for re-enabling.</div>
+        <div class="help">The task also drops the <code>yb_drain_guard</code> database (with its <code>drain_lock</code> table), the <code>drain_guard</code> role and its password Secret. Enabling again creates them from scratch.</div>
       </div>
     </div>
     <footer>
