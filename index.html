@@ -180,7 +180,7 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
             <dt>Owner type</dt><dd>tserver</dd>
             <dt>Owner UID</dt><dd class="mono">5f0c7a1e-91d2-4c0b-8a77-0e6b2a1d3c54 <span class="note">(pod UID)</span></dd>
             <dt>Kubernetes cluster</dt><dd>aws-london</dd>
-            <dt>Reason</dt><dd>are_nodes_safe_to_take_down passed; waiting for the tserver to be reported not ALIVE or restarted</dd>
+            <dt>Reason</dt><dd class="mono">Eviction safe</dd>
             <dt>Server allowed down</dt><dd class="mono">8a3e1c90b7d24f6e9c1d5b2a7e4f3c10 <span class="note">(server_uuid)</span></dd>
             <dt>Server host</dt><dd class="mono">yb-tserver-2.yb-tservers.yb-prod-payments.svc.cluster.local</dd>
             <dt>Instance seqno</dt><dd class="mono">1765108321845672</dd>
@@ -190,7 +190,8 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
           </dl>
           <p class="note" style="margin-top:8px">For a YBA task lease (owner_type <code>yba</code>, phase <code>yba_task</code>), Owner UID is the task UUID and links to the task; pod, cluster and the server fields are empty.</p>
           <div style="margin-top:10px"><div class="bar"><span id="ttlBar" style="width:32%"></span></div></div>
-          <div class="callout info" style="margin-top:12px">Other evictions in this universe get <b>429 Too Many Requests</b> until this server settles or the row expires. kubectl drain and autoscalers retry automatically.</div>
+          <div class="callout info" style="margin-top:12px">Other evictions in this universe get <b>429 Too Many Requests</b> with <span class="mono">Waiting for the previously evicted server to go down: yb-prod-payments/yb-tserver-2 …</span> until this server is seen down or restarted, or the row expires. kubectl drain and autoscalers retry automatically. That message is returned to the caller and isn't stored in the row.</div>
+          <p class="note">The <code>reason</code> column holds the result of this pod's own check: empty while <code>validating</code>, <span class="mono">Eviction safe</span> for <code>validation_passed</code>, and <span class="mono">Eviction unsafe: &lt;yb-admin detail&gt;</span> or <span class="mono">Eviction safety check failed: &lt;error&gt;</span> for <code>validation_failed</code>. A YBA task lease has none.</p>
         </div>
         <div class="row spread">
           <span class="note">Times are from the universe's YSQL clock, the same clock drain-guard uses.</span>
