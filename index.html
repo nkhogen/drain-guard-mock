@@ -141,7 +141,8 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
 
 <main>
   <nav class="tabs" role="tablist">
-    <button role="tab" aria-selected="true" data-view="status">Drain Guard (universe tab)</button>
+    <button role="tab" aria-selected="true" data-view="status" data-lock="held">Drain Guard: lock held</button>
+    <button role="tab" aria-selected="false" data-view="status" data-lock="free">Drain Guard: lock free</button>
     <button role="tab" aria-selected="false" data-view="task">Task progress</button>
     <button role="tab" aria-selected="false" data-view="design">Design notes &amp; API</button>
   </nav>
@@ -386,8 +387,27 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
       b.setAttribute('aria-selected', 'true');
       $$('.view').forEach(function (v) { v.classList.remove('active'); });
       $('#view-' + b.dataset.view).classList.add('active');
+      if (b.dataset.lock) setLock(b.dataset.lock);
     });
   });
+
+  // Lock card: held (sample validation_passed row) or free (no live drain_lock row)
+  var heldLockHTML = $('#lockBody').innerHTML;
+  var freeLockHTML =
+    '<p>No live <code>drain_lock</code> row for this universe: either there is no row, or its <code>expires_at</code> has passed, which drain-guard treats the same.</p>' +
+    '<div class="callout ok">The next eviction request takes the lock and runs the safety checks. Evictions are checked one at a time across all Kubernetes clusters of the universe.</div>' +
+    '<p class="note">A YBA task that takes pods down (upgrade, restart, edit, resize) takes this lock as a lease while it runs, and it appears here as held by that task.</p>';
+  function setLock(state) {
+    var held = state === 'held';
+    $('#phasePill').className = 'pill ' + (held ? 'warn' : 'ok');
+    $('#phasePill').textContent = held ? 'validation_passed' : 'No lock';
+    $('#lockStat').textContent = held ? 'Held' : 'Free';
+    $('#lockStatD').textContent = held ? 'validation_passed · settling' : 'no live drain_lock row';
+    $('#lockBody').innerHTML = held ? heldLockHTML : freeLockHTML;
+    $('#unlockBtn').style.display = held ? '' : 'none';
+    $('#unlockBtn').disabled = false;
+  }
+  function showTab(sel) { $('.tabs button' + sel).click(); }
 
   // Theme
   $('#themeBtn').addEventListener('click', function () {
@@ -429,7 +449,7 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
       $('#hdrPill').className = 'pill ' + (on ? 'ok' : 'bad');
       $('#hdrPill').textContent = 'Drain Guard: ' + (on ? 'Enabling…' : 'Disabling…');
       closeAll();
-      $$('.tabs button')[1].click();
+      showTab('[data-view="task"]');
       return;
     }
     closeAll();
@@ -441,10 +461,8 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
   $('#confirmName').addEventListener('input', function (e) { $('#unlockConfirm').disabled = e.target.value !== 'prod-payments-k8s'; });
   $('#unlockConfirm').addEventListener('click', function () {
     closeAll();
-    $('#phasePill').className = 'pill ok'; $('#phasePill').textContent = 'No lock';
-    $('#lockStat').textContent = 'Free'; $('#lockStatD').textContent = 'released by admin@example.com just now';
-    $('#lockBody').innerHTML = '<p class="note">No drain_lock row for this universe. The next eviction request takes the lock.</p>';
-    $('#unlockBtn').disabled = true;
+    showTab('[data-lock="free"]');
+    $('#lockStatD').textContent = 'released by admin@example.com just now';
   });
 
   // Countdown on the lock
