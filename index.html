@@ -164,6 +164,7 @@ pre { background: var(--grey-50); border: 1px solid var(--grey-300); border-radi
   <button type="button" data-state="held" aria-pressed="true">Lock held</button>
   <button type="button" data-state="failed" aria-pressed="false">Validation failed</button>
   <button type="button" data-state="free" aria-pressed="false">Lock free</button>
+  <button type="button" data-state="disabled" aria-pressed="false">Disabled</button>
   <button type="button" data-state="api" aria-pressed="false">API</button>
   <span class="sample">PLAT-23586 · sample data</span>
 </div>
@@ -220,6 +221,13 @@ pre { background: var(--grey-50); border: 1px solid var(--grey-300); border-radi
         <span class="pill ready" id="hdrPill">Enabled</span>
       </div>
 
+      <div class="paper" id="dgDisabledView" style="display:none; text-align:center; padding:48px 16px">
+        <h4 style="font-size:18px; font-weight:700; margin:0 0 8px">Drain Guard is disabled for this universe</h4>
+        <p class="helper" style="max-width:560px; margin:0 auto 20px; font-size:13px; line-height:1.4">Node drains and cluster autoscalers can evict this universe's master and tserver pods without any safety check. Enable Drain Guard to deny evictions that would take down more servers than the universe tolerates.</p>
+        <button class="btn primary lg" type="button" id="enableFromEmpty">Enable Drain Guard</button>
+      </div>
+
+      <div id="dgEnabledView">
       <div class="grid g4" style="margin-bottom:16px">
         <div class="paper stat"><div class="k">Protection</div><div class="v"><span class="pill ready">Enforcing</span></div><div class="d">Webhook registered in 3 of 3 clusters</div></div>
         <div class="paper stat"><div class="k">Universe lock</div><div class="v" id="lockStat">Held</div><div class="d" id="lockStatD">validation_passed · settling</div></div>
@@ -259,6 +267,7 @@ pre { background: var(--grey-50); border: 1px solid var(--grey-300); border-radi
             <dt>Guarded pod regex</dt><dd class="mono">^yb-prod-payments-(yb-master|yb-tserver)-\d+$</dd>
           </dl>
         </div>
+      </div>
       </div>
     </section>
 
@@ -464,10 +473,16 @@ pre { background: var(--grey-50); border: 1px solid var(--grey-300); border-radi
   // Mockup state switcher
   function show(state) {
     $$('.mock-bar button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.state === state)); });
-    var api = state === 'api';
+    var api = state === 'api', off = state === 'disabled';
     $('#view-ui').classList.toggle('active', !api);
     $('#view-design').classList.toggle('active', api);
-    if (!api) setLock(state);
+    if (api) return;
+    enabled = !off;
+    $('#dgEnabledView').style.display = off ? 'none' : '';
+    $('#dgDisabledView').style.display = off ? '' : 'none';
+    $('#hdrPill').className = 'pill ' + (off ? 'inactive' : 'ready');
+    $('#hdrPill').textContent = off ? 'Disabled' : 'Enabled';
+    if (!off) setLock(state);
   }
   $$('.mock-bar button').forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.state); }); });
 
@@ -491,7 +506,9 @@ pre { background: var(--grey-50); border: 1px solid var(--grey-300); border-radi
     $('#cfgApply').textContent = on ? 'Enable' : 'Disable';
     $('#cfgApply').disabled = on === enabled;
   }
-  $('#menuDG').addEventListener('click', function () { $('#dgEnabled').checked = enabled; syncCfg(); open('#cfgModal'); });
+  function openCfg(checked) { $('#dgEnabled').checked = checked; syncCfg(); open('#cfgModal'); }
+  $('#menuDG').addEventListener('click', function () { openCfg(enabled); });
+  $('#enableFromEmpty').addEventListener('click', function () { openCfg(true); });
   $('#dgEnabled').addEventListener('change', syncCfg);
   $('#cfgApply').addEventListener('click', function () {
     enabled = $('#dgEnabled').checked;
