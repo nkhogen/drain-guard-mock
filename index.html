@@ -235,22 +235,6 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
         </div>
       </div>
     </div>
-
-    <div class="card">
-      <div class="row spread" style="margin-bottom:8px">
-        <h2 style="margin:0">Recent eviction requests</h2>
-        <div class="row">
-          <select style="width:auto" id="fltDecision" aria-label="Filter by decision"><option value="">All decisions</option><option>Allowed</option><option>Denied</option><option>In progress</option><option>Unlocked by user</option></select>
-          <input type="text" id="fltPod" placeholder="Filter by pod" style="width:180px">
-        </div>
-      </div>
-      <div class="table-wrap">
-      <table>
-        <thead><tr><th>Time (UTC)</th><th>Pod</th><th>Cluster</th><th>Requested by</th><th>Decision</th><th>Detail</th><th>Check time</th></tr></thead>
-        <tbody id="events"></tbody>
-      </table>
-      </div>
-    </div>
   </section>
 
   <!-- ===================== TASK PROGRESS ===================== -->
@@ -301,7 +285,6 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
           <tbody>
             <tr><td class="mono">PUT /customers/{c}/universes/{u}/drain-guard</td><td>Submit EnableDrainGuard / DisableDrainGuard (or reconfigure). Returns a YBATask.</td></tr>
             <tr><td class="mono">GET /customers/{c}/universes/{u}/drain-guard</td><td>Config, webhook health per cluster, current lock row (read with the DB clock).</td></tr>
-            <tr><td class="mono">GET …/drain-guard/events?since=</td><td>Recent eviction decisions, from drain-guard logs/metrics.</td></tr>
             <tr><td class="mono">POST …/drain-guard/unlock</td><td>Body: the row's <code>pod_uid</code> or <code>task_uuid</code> and <code>created_at</code> as shown. Deletes only that row.</td></tr>
           </tbody>
         </table>
@@ -347,7 +330,7 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
       <div class="card">
         <h2>Open questions</h2>
         <ul style="margin:0; padding-left:18px">
-          <li>Where eviction history lives: drain-guard logs only today. A metrics counter by decision and reason is enough for the chart; the table needs a small event table or log query.</li>
+          <li>A per-request history (pod, requester, decision, detail) is left out for now. drain-guard only logs decisions today; a metrics counter by decision and reason code is enough for the chart.</li>
           <li>tserver min available is always derived from the universe's tserver count and re-set by every task that changes it (edit universe, add or remove read replica). Whether master min available should be derived the same way (a majority of masters).</li>
           <li>Whether enabling is allowed for universes on a DB version without are_nodes_safe_to_take_down, or blocked by the pre-check.</li>
         </ul>
@@ -493,8 +476,6 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
       ['warn', 'Another guarded pod is terminating', 'All pods', 'yb-tserver-2 finishes terminating'],
       ['bad', 'Fewer than 5 other tservers would be available', 'tserver pods', 'A replacement for yb-tserver-2 is ALIVE and heartbeating']
     ]);
-    events.unshift(['11:54:19', 'yb-tserver-2', 'aws-london', 'admin@example.com', 'Unlocked by user', 'validation_passed row released from the YBA UI', '—']);
-    renderEvents();
   });
 
   // Countdown on the lock
@@ -533,30 +514,6 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
     ['bad', 'Fewer than 5 other tservers would be available', 'tserver pods', 'A replacement for yb-tserver-2 is ALIVE and heartbeating']
   ]);
 
-  // Events
-  var events = [
-    ['11:52:03', 'yb-tserver-2', 'aws-london', 'cluster-autoscaler', 'Allowed', 'are_nodes_safe_to_take_down passed', '3.8s'],
-    ['11:51:40', 'yb-tserver-4', 'aws-frankfurt', 'kubectl drain (ops@example.com)', 'Denied', 'Universe lock held by yb-prod-payments/yb-tserver-2 (validating)', '0.1s'],
-    ['11:51:12', 'yb-tserver-2', 'aws-london', 'cluster-autoscaler', 'In progress', 'Validation in progress; result recorded in the lock row', '20.0s'],
-    ['11:30:55', 'yb-master-1', 'gke-dublin', 'kubectl drain (ops@example.com)', 'Denied', 'Tablet 3f9e… missing a replica in the primary placement', '1.2s'],
-    ['11:28:01', 'yb-tserver-5', 'gke-dublin', 'cluster-autoscaler', 'Denied', 'Another guarded pod (yb-tserver-1) is not Ready', '0.2s'],
-    ['10:14:22', 'yb-tserver-1', 'gke-dublin', 'cluster-autoscaler', 'Allowed', 'are_nodes_safe_to_take_down passed', '4.1s'],
-    ['09:02:10', '—', '—', 'YBA task: Upgrade Software', 'Lease', 'drain_lock held as yba_task lease for 18m 02s', '—']
-  ];
-  var cls = { 'Allowed': 'ok', 'Denied': 'warn', 'In progress': 'info', 'Lease': 'info', 'Unlocked by user': 'bad' };
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function renderEvents() {
-    var d = $('#fltDecision').value, p = $('#fltPod').value.trim().toLowerCase();
-    $('#events').innerHTML = events.filter(function (e) {
-      return (!d || e[4] === d) && (!p || e[1].toLowerCase().indexOf(p) >= 0);
-    }).map(function (e) {
-      return '<tr><td class="mono">' + esc(e[0]) + '</td><td class="mono">' + esc(e[1]) + '</td><td>' + esc(e[2]) + '</td><td>' + esc(e[3]) +
-        '</td><td><span class="pill ' + cls[e[4]] + '">' + esc(e[4]) + '</span></td><td>' + esc(e[5]) + '</td><td>' + esc(e[6]) + '</td></tr>';
-    }).join('') || '<tr><td colspan="7" class="note">No matching requests.</td></tr>';
-  }
-  $('#fltDecision').addEventListener('change', renderEvents);
-  $('#fltPod').addEventListener('input', renderEvents);
-  renderEvents();
 })();
 </script>
 </body>
