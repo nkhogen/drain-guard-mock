@@ -212,9 +212,7 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
         <dl class="kv">
           <dt>tserver min available</dt><dd>5 <span class="note">(universe-wide, read replicas included)</span></dd>
           <dt>master min available</dt><dd>2</dd>
-          <dt>Validation wait</dt><dd>20s</dd>
-          <dt>Check timeout</dt><dd>2m</dd>
-          <dt>Eviction settle timeout</dt><dd>7m</dd>
+          <dt>Timeouts</dt><dd>validation wait 20s · check 2m · eviction settle 7m · heartbeat 10s · readiness lag 30s <span class="note">(runtime config <code>yb.drain_guard.*</code>)</span></dd>
           <dt>Guarded pod regex</dt><dd class="mono">^yb-prod-payments-(yb-master|yb-tserver)-\d+$</dd>
         </dl>
       </div>
@@ -329,6 +327,23 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
         </ul>
       </div>
       <div class="card">
+        <h2>Timeouts from runtime config</h2>
+        <p class="note" style="margin-top:-4px">Not shown in the Configure dialog. YBA passes them to drain-guard when it installs or reconfigures it. Proposed universe-scoped keys:</p>
+        <div class="table-wrap">
+        <table>
+          <thead><tr><th>Key</th><th>Default</th><th>drain-guard flag</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">yb.drain_guard.validation_wait</td><td>20s</td><td class="mono">--validation-wait</td></tr>
+            <tr><td class="mono">yb.drain_guard.check_timeout</td><td>2m</td><td class="mono">--check-timeout</td></tr>
+            <tr><td class="mono">yb.drain_guard.eviction_settle_timeout</td><td>7m</td><td class="mono">--eviction-settle-timeout</td></tr>
+            <tr><td class="mono">yb.drain_guard.heartbeat_timeout</td><td>10s</td><td class="mono">--heartbeat-timeout</td></tr>
+            <tr><td class="mono">yb.drain_guard.readiness_lag</td><td>30s</td><td class="mono">--readiness-lag</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p class="note">A change takes effect on the next Enable or reconfigure task, which re-renders the Helm values. The drain-guard pods' terminationGracePeriodSeconds is derived from check_timeout + 5s.</p>
+      </div>
+      <div class="card">
         <h2>Open questions</h2>
         <ul style="margin:0; padding-left:18px">
           <li>Where eviction history lives: drain-guard logs only today. A metrics counter by decision and reason is enough for the chart; the table needs a small event table or log query.</li>
@@ -355,8 +370,6 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
         <div class="grid g2" style="gap:12px">
           <div class="field"><label for="tsMin">tserver min available</label><input type="number" id="tsMin" value="5" min="1"><div class="help">Other tservers that must stay available. Default: total tservers − 1, read replicas included.</div></div>
           <div class="field"><label for="mMin">master min available</label><input type="number" id="mMin" value="2" min="1"><div class="help">Default: a majority of masters (RF 3 → 2).</div></div>
-          <div class="field"><label for="vWait">Validation wait</label><input type="text" id="vWait" value="20s"><div class="help">Longer checks answer "Validation in progress" and the caller retries.</div></div>
-          <div class="field"><label for="settle">Eviction settle timeout</label><input type="text" id="settle" value="7m"><div class="help">How long an approved eviction holds the lock until its server is seen down.</div></div>
         </div>
         <div class="field">
           <label>Lock database access</label>
@@ -366,12 +379,9 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
         <details>
           <summary style="cursor:pointer; color:var(--accent)">Advanced</summary>
           <div class="grid g2" style="gap:12px; margin-top:10px">
-            <div class="field"><label for="chk">Check timeout</label><input type="text" id="chk" value="2m"></div>
-            <div class="field"><label for="hb">Heartbeat timeout</label><input type="text" id="hb" value="10s"></div>
-            <div class="field"><label for="rl">Readiness lag</label><input type="text" id="rl" value="30s"></div>
             <div class="field"><label for="rep">Webhook replicas per cluster</label><input type="number" id="rep" value="2" min="1"></div>
           </div>
-          <div class="note">Guarded pod regex, master addresses, certificates and the pod address template are set by YBA from the universe and its zones and are not editable.</div>
+          <div class="note">Timeouts (validation wait, check timeout, eviction settle timeout, heartbeat timeout, readiness lag) come from YBA runtime config, not this dialog. Guarded pod regex, master addresses, certificates and the pod address template are set by YBA from the universe and its zones.</div>
         </details>
       </div>
 
