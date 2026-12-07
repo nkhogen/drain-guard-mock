@@ -161,10 +161,10 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
     </div>
 
     <div class="grid g4" style="margin-bottom:16px">
-      <div class="card stat"><div class="k">Protection</div><div class="v"><span class="pill ok" id="protPill">Enforcing</span></div><div class="d">3 of 3 webhooks healthy</div></div>
+      <div class="card stat"><div class="k">Protection</div><div class="v"><span class="pill ok" id="protPill">Enforcing</span></div><div class="d">Webhook registered in 3 of 3 clusters</div></div>
       <div class="card stat"><div class="k">Universe lock</div><div class="v" id="lockStat">Held</div><div class="d" id="lockStatD">validation_passed · settling</div></div>
-      <div class="card stat"><div class="k">Evictions (24h)</div><div class="v">41</div><div class="d">29 allowed · 12 denied (HTTP 429)</div></div>
-      <div class="card stat"><div class="k">Safety margin now</div><div class="v">tserver 5/6 · master 3/3</div><div class="d">min available: tserver 5 · master 2</div></div>
+      <div class="card stat"><div class="k">Deployments</div><div class="v">3/3 installed</div><div class="d">6 of 6 drain-guard pods ready</div></div>
+      <div class="card stat"><div class="k">Webhook certificate</div><div class="v">83 days</div><div class="d">soonest expiry, renewed by cert-manager</div></div>
     </div>
 
     <div class="grid g2" style="margin-bottom:16px">
@@ -179,7 +179,7 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
             <dt>Holder</dt><dd>Eviction of <span class="mono">yb-prod-payments/yb-tserver-2</span></dd>
             <dt>Server type</dt><dd>tserver</dd>
             <dt>Kubernetes cluster</dt><dd>aws-london</dd>
-            <dt>Pod UID</dt><dd class="mono">5f0c7a1e-91d2-4c0b-8a77-0e6b2a1d3c54</dd>
+            <dt>Owner UID</dt><dd class="mono">5f0c7a1e-91d2-4c0b-8a77-0e6b2a1d3c54 <span class="note">(pod UID)</span></dd>
             <dt>Taken by</dt><dd class="mono">aws-london/yb-drain-guard-7d9c5-x2kq4</dd>
             <dt>Reason</dt><dd>are_nodes_safe_to_take_down passed; waiting for the tserver to be reported not ALIVE or restarted</dd>
             <dt>Created</dt><dd>11:52:03 UTC (2m 14s ago)</dd>
@@ -196,18 +196,19 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
 
       <!-- webhook instances -->
       <div class="card">
-        <h2>Webhook instances</h2>
-        <p class="note" style="margin-top:-4px">One per Kubernetes cluster of the universe. A webhook that is down makes the API server fail its evictions (failurePolicy: Fail), so drains in that cluster stop.</p>
+        <h2>Deployments</h2>
+        <p class="note" style="margin-top:-4px">One Helm release per Kubernetes cluster and namespace of the universe. Read from each cluster when the page loads: the ValidatingWebhookConfiguration, the Deployment and the webhook Certificate.</p>
         <div class="table-wrap">
         <table>
-          <thead><tr><th>Kubernetes cluster</th><th>Status</th><th>Pods</th><th>Lock DB</th><th>Cert expires</th><th>Version</th></tr></thead>
+          <thead><tr><th>Kubernetes cluster / namespace</th><th>State</th><th>Webhook</th><th>Ready pods</th><th>Cert expires</th><th>Chart</th></tr></thead>
           <tbody>
-            <tr><td>aws-london</td><td><span class="pill ok">Healthy</span></td><td>2/2</td><td>network</td><td>83 days</td><td class="mono">2025.2.1.0-b12</td></tr>
-            <tr><td>aws-frankfurt</td><td><span class="pill ok">Healthy</span></td><td>2/2</td><td>network</td><td>83 days</td><td class="mono">2025.2.1.0-b12</td></tr>
-            <tr><td>gke-dublin</td><td><span class="pill ok">Healthy</span></td><td>2/2</td><td>pods/exec</td><td>83 days</td><td class="mono">2025.2.1.0-b12</td></tr>
+            <tr><td>aws-london<div class="note mono">yb-prod-payments</div></td><td><span class="pill ok">Installed</span></td><td><span class="pill ok">Registered</span></td><td>2/2</td><td>83 days</td><td class="mono">2025.2.1</td></tr>
+            <tr><td>aws-frankfurt<div class="note mono">yb-prod-payments</div></td><td><span class="pill ok">Installed</span></td><td><span class="pill ok">Registered</span></td><td>2/2</td><td>83 days</td><td class="mono">2025.2.1</td></tr>
+            <tr><td>gke-dublin<div class="note mono">yb-prod-payments</div></td><td><span class="pill ok">Installed</span></td><td><span class="pill ok">Registered</span></td><td>2/2</td><td>83 days</td><td class="mono">2025.2.1</td></tr>
           </tbody>
         </table>
         </div>
+        <p class="note">Registered: the ValidatingWebhookConfiguration exists with this release's service, caBundle and failurePolicy. With failurePolicy Fail, evictions in a cluster whose webhook pods aren't ready fail, so drains there stop.</p>
         <h3 style="margin-top:14px">Configuration in effect</h3>
         <dl class="kv">
           <dt>tserver min available</dt><dd>5 <span class="note">(derived by YBA: universe-wide tservers − 1, read replicas included; updated on every edit)</span></dd>
@@ -216,12 +217,6 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
           <dt>Guarded pod regex</dt><dd class="mono">^yb-prod-payments-(yb-master|yb-tserver)-\d+$</dd>
         </dl>
       </div>
-    </div>
-
-    <div class="card" style="margin-bottom:16px">
-      <div class="row spread"><h2 style="margin:0">Eviction decisions (24h)</h2><select style="width:auto" aria-label="Time range"><option>Last 24 hours</option><option>Last 7 days</option></select></div>
-      <div class="hist" id="hist" aria-label="Allowed and denied evictions per hour"></div>
-      <div class="legend"><span><i style="background:var(--ok)"></i>Allowed</span><span><i style="background:var(--warn)"></i>Denied (429)</span></div>
     </div>
   </section>
 
@@ -272,8 +267,8 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
           <thead><tr><th>Method / path</th><th>Purpose</th></tr></thead>
           <tbody>
             <tr><td class="mono">PUT /customers/{c}/universes/{u}/drain-guard</td><td>Submit EnableDrainGuard / DisableDrainGuard (or reconfigure). Returns a YBATask.</td></tr>
-            <tr><td class="mono">GET /customers/{c}/universes/{u}/drain-guard</td><td>Config, webhook health per cluster, current lock row (read with the DB clock).</td></tr>
-            <tr><td class="mono">POST …/drain-guard/unlock</td><td>Body: the row's <code>pod_uid</code> or <code>task_uuid</code> and <code>created_at</code> as shown. Deletes only that row.</td></tr>
+            <tr><td class="mono">GET /customers/{c}/universes/{u}/drain-guard</td><td>Config and state from YBA's <code>drain_guard_config</code> / <code>drain_guard_deployment</code> tables; per deployment, the live ValidatingWebhookConfiguration, Deployment ready replicas and certificate expiry; the current lock row (read with the DB clock).</td></tr>
+            <tr><td class="mono">POST …/drain-guard/unlock</td><td>Body: the row's <code>owner_uid</code> and <code>created_at</code> as shown. Deletes only that row.</td></tr>
           </tbody>
         </table>
         </div>
@@ -281,7 +276,7 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
       <div class="card">
         <h2>Unlock rules</h2>
         <ul style="margin:0; padding-left:18px">
-          <li>Deletes with a compare-and-delete: <code>DELETE FROM drain_lock WHERE universe_id=$1 AND created_at=$2 AND (pod_uid=$3 OR task_uuid=$3)</code>. If the row changed since the page loaded, nothing is deleted and the page reloads.</li>
+          <li>Deletes with a compare-and-delete: <code>DELETE FROM drain_lock WHERE universe_id=$1 AND created_at=$2 AND owner_uid=$3</code>. If the row changed since the page loaded, nothing is deleted and the page reloads.</li>
           <li>A <code>yba_task</code> lease can't be unlocked while its task is running; the dialog links to the task (abort it instead). A lease left by a task that is no longer running can be unlocked.</li>
           <li>A <code>validation_passed</code> row means a pod was just approved for eviction and may still be going down. The dialog warns that unlocking lets the next eviction be checked before that server settles.</li>
           <li>Unlocking a <code>validating</code> row doesn't stop the running check; it may write its result back. The dialog says so.</li>
@@ -292,11 +287,12 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
       <div class="card">
         <h2>Status the page derives</h2>
         <ul style="margin:0; padding-left:18px">
-          <li><b>Enforcing</b>: every cluster's webhook healthy and registered.</li>
-          <li><b>Degraded</b>: some webhook down. Evictions in that cluster fail (fail-closed), drains there stall.</li>
-          <li><b>Blocking all evictions</b>: the lock DB is unreachable; drain-guard denies everything.</li>
-          <li><b>Disabled</b> / <b>Partially enabled</b> (after a failed task).</li>
+          <li><b>Enforcing</b>: every deployment is installed, its ValidatingWebhookConfiguration exists and points at its release, and its Deployment has ready replicas.</li>
+          <li><b>Not enforcing in a cluster</b>: the ValidatingWebhookConfiguration is missing there, so evictions in that cluster aren't checked.</li>
+          <li><b>Blocking evictions in a cluster</b>: the webhook is registered but no drain-guard pod is ready, so with failurePolicy Fail every eviction there fails.</li>
+          <li><b>Disabled</b> / <b>Partially installed</b> (after a failed task), from the deployment's state and last error.</li>
         </ul>
+        <p class="note">A ValidatingWebhookConfiguration has no status field: Kubernetes doesn't report whether calls to the webhook succeed. Its existence and contents say whether evictions are sent to drain-guard; the Deployment's ready replicas say whether drain-guard can answer.</p>
       </div>
       <div class="card">
         <h2>Timeouts from runtime config</h2>
@@ -318,7 +314,7 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
       <div class="card">
         <h2>Open questions</h2>
         <ul style="margin:0; padding-left:18px">
-          <li>A per-request history (pod, requester, decision, detail) is left out for now. drain-guard only logs decisions today; a metrics counter by decision and reason code is enough for the chart.</li>
+          <li>Eviction history and metrics are left out for now. The page shows only state YBA can read: its own deployment records, the Kubernetes resources and the lock row.</li>
           <li>tserver min available is always derived from the universe's tserver count and re-set by every task that changes it (edit universe, add or remove read replica). Whether master min available should be derived the same way (a majority of masters).</li>
           <li>Whether enabling is allowed for universes on a DB version without are_nodes_safe_to_take_down, or blocked by the pre-check.</li>
         </ul>
@@ -472,18 +468,6 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
   var ago = 4;
   setInterval(function () { ago++; $('#refreshed').textContent = 'Refreshed ' + ago + 's ago'; }, 1000);
   $('#refreshBtn').addEventListener('click', function () { ago = 0; $('#refreshed').textContent = 'Refreshed just now'; });
-
-  // Histogram
-  var allowed = [0,0,1,0,0,0,2,3,1,0,0,0,1,4,6,2,1,0,0,2,3,1,1,1];
-  var denied  = [0,0,0,0,0,0,1,2,0,0,0,0,0,2,4,1,0,0,0,1,1,0,0,0];
-  var max = 10, h = $('#hist');
-  allowed.forEach(function (a, i) {
-    var col = document.createElement('div');
-    col.title = 'Hour ' + i + ': ' + a + ' allowed, ' + denied[i] + ' denied';
-    var x = document.createElement('span'); x.className = 'a'; x.style.height = (a / max * 84) + 'px';
-    var y = document.createElement('span'); y.className = 'dn'; y.style.height = (denied[i] / max * 84) + 'px';
-    col.appendChild(x); col.appendChild(y); h.appendChild(col);
-  });
 })();
 </script>
 </body>
