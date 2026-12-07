@@ -147,6 +147,7 @@ pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px
 <main>
   <nav class="tabs" role="tablist">
     <button role="tab" aria-selected="true" data-view="status" data-lock="held">Drain Guard: lock held</button>
+    <button role="tab" aria-selected="false" data-view="status" data-lock="failed">Drain Guard: validation failed</button>
     <button role="tab" aria-selected="false" data-view="status" data-lock="free">Drain Guard: lock free</button>
     <button role="tab" aria-selected="false" data-view="design">API</button>
   </nav>
@@ -361,13 +362,8 @@ pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px
   <div class="modal" style="max-width:560px">
     <header><h2 id="unlockTitle" style="margin:0">Release the Drain Guard lock?</h2><button class="x" type="button" data-close aria-label="Close">×</button></header>
     <div class="body">
-      <div class="callout bad"><b>tserver yb-tserver-2 was approved for eviction 2m 14s ago and may still be shutting down.</b> Releasing the lock lets the next eviction be checked now, before the master reports this server as down. Two tservers could then be down at once.</div>
-      <dl class="kv" style="margin-bottom:14px">
-        <dt>Phase</dt><dd>validation_passed</dd>
-        <dt>Pod</dt><dd class="mono">yb-prod-payments/yb-tserver-2</dd>
-        <dt>Owner UID</dt><dd class="mono">5f0c7a1e-91d2-4c0b-8a77-0e6b2a1d3c54</dd>
-        <dt>Created</dt><dd>11:51:12.418 UTC</dd>
-      </dl>
+      <div id="unlockWarn"></div>
+      <dl class="kv" style="margin-bottom:14px" id="unlockRow"></dl>
       <p class="note">Only this lock row is released. If the lock changed since this page loaded, nothing is released and the page reloads. The action is recorded in the audit log.</p>
       <div class="field"><label for="confirmName">Type the universe name to confirm</label><input type="text" id="confirmName" placeholder="prod-payments-k8s" autocomplete="off"></div>
     </div>
@@ -394,20 +390,49 @@ pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px
     });
   });
 
-  // Lock card: held (sample validation_passed row) or free (no live drain_lock row)
-  var heldLockHTML = $('#lockBody').innerHTML;
-  var freeLockHTML =
-    '<div class="callout ok">No lock is held. The next eviction request takes the lock and runs the safety checks.</div>';
+  // Lock card states: held (validation_passed), failed (validation_failed) or free (no live row)
+  var LOCKS = {
+    held: {
+      pill: 'warn', phase: 'validation_passed', stat: 'Held', statD: 'validation_passed · settling',
+      body: $('#lockBody').innerHTML,
+      warn: '<div class="callout bad"><b>tserver yb-tserver-2 was approved for eviction 2m 14s ago and may still be shutting down.</b> Releasing the lock lets the next eviction be checked now, before the master reports this server as down. Two tservers could then be down at once.</div>',
+      row: '<dt>Phase</dt><dd>validation_passed</dd><dt>Pod</dt><dd class="mono">yb-prod-payments/yb-tserver-2</dd>' +
+        '<dt>Owner UID</dt><dd class="mono">5f0c7a1e-91d2-4c0b-8a77-0e6b2a1d3c54</dd><dt>Created</dt><dd>11:51:12.418 UTC</dd>'
+    },
+    failed: {
+      pill: 'bad', phase: 'validation_failed', stat: 'Held', statD: 'validation_failed · until it expires',
+      body:
+        '<dl class="kv">' +
+        '<dt>Pod</dt><dd class="mono">yb-prod-payments/yb-tserver-4</dd>' +
+        '<dt>Owner type</dt><dd>tserver</dd>' +
+        '<dt>Owner UID</dt><dd class="mono">c2d81f4b-6a0e-4f57-9b3c-1e8a2d7f5b90 <span class="note">(pod UID)</span></dd>' +
+        '<dt>Kubernetes cluster</dt><dd>aws-frankfurt</dd>' +
+        '<dt>Reason</dt><dd class="mono">Eviction unsafe: tablet 3f9e7a21c4d84b0e… would not have a quorum without this tserver</dd>' +
+        '<dt>Created / updated</dt><dd>11:51:40 UTC / 11:51:44 UTC</dd>' +
+        '<dt>Expires</dt><dd>28s</dd>' +
+        '</dl>' +
+        '<div class="callout warn" style="margin-top:12px">The safety check refused this eviction. Retries of this pod get the same answer until the lock expires; other pods wait until then.</div>',
+      warn: '<div class="callout warn"><b>The eviction of yb-tserver-4 was refused.</b> Releasing the lock lets the next eviction, including a retry of this pod, be checked again now instead of when the lock expires.</div>',
+      row: '<dt>Phase</dt><dd>validation_failed</dd><dt>Pod</dt><dd class="mono">yb-prod-payments/yb-tserver-4</dd>' +
+        '<dt>Owner UID</dt><dd class="mono">c2d81f4b-6a0e-4f57-9b3c-1e8a2d7f5b90</dd><dt>Created</dt><dd>11:51:40.102 UTC</dd>'
+    },
+    free: {
+      pill: 'ok', phase: 'No lock', stat: 'Free', statD: 'no live drain_lock row',
+      body: '<div class="callout ok">No lock is held. The next eviction request takes the lock and runs the safety checks.</div>'
+    }
+  };
   function setLock(state) {
-    var held = state === 'held';
-    $('#phasePill').className = 'pill ' + (held ? 'warn' : 'ok');
-    $('#phasePill').textContent = held ? 'validation_passed' : 'No lock';
-    $('#lockStat').textContent = held ? 'Held' : 'Free';
-    $('#lockStatD').textContent = held ? 'validation_passed · settling' : 'no live drain_lock row';
-    $('#lockBody').innerHTML = held ? heldLockHTML : freeLockHTML;
-    $('#unlockBtn').style.display = held ? '' : 'none';
+    var s = LOCKS[state];
+    $('#phasePill').className = 'pill ' + s.pill;
+    $('#phasePill').textContent = s.phase;
+    $('#lockStat').textContent = s.stat;
+    $('#lockStatD').textContent = s.statD;
+    $('#lockBody').innerHTML = s.body;
+    $('#unlockBtn').style.display = s.row ? '' : 'none';
     $('#unlockBtn').disabled = false;
+    if (s.row) { $('#unlockWarn').innerHTML = s.warn; $('#unlockRow').innerHTML = s.row; }
   }
+  setLock('held');
   function showTab(sel) { $('.tabs button' + sel).click(); }
 
   // Theme
