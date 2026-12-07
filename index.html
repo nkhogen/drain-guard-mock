@@ -218,22 +218,10 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
       </div>
     </div>
 
-    <div class="grid g2" style="margin-bottom:16px">
-      <div class="card">
-        <div class="row spread"><h2 style="margin:0">Eviction decisions (24h)</h2><select style="width:auto" aria-label="Time range"><option>Last 24 hours</option><option>Last 7 days</option></select></div>
-        <div class="hist" id="hist" aria-label="Allowed and denied evictions per hour"></div>
-        <div class="legend"><span><i style="background:var(--ok)"></i>Allowed</span><span><i style="background:var(--warn)"></i>Denied (429)</span></div>
-      </div>
-      <div class="card">
-        <h2>Why evictions are denied now</h2>
-        <p class="note" style="margin-top:-4px">The conditions that would deny the next eviction request, checked at the last refresh. Empty when an eviction would be checked right away.</p>
-        <div class="table-wrap">
-        <table>
-          <thead><tr><th>Reason</th><th>Applies to</th><th>Clears when</th></tr></thead>
-          <tbody id="reasons"></tbody>
-        </table>
-        </div>
-      </div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="row spread"><h2 style="margin:0">Eviction decisions (24h)</h2><select style="width:auto" aria-label="Time range"><option>Last 24 hours</option><option>Last 7 days</option></select></div>
+      <div class="hist" id="hist" aria-label="Allowed and denied evictions per hour"></div>
+      <div class="legend"><span><i style="background:var(--ok)"></i>Allowed</span><span><i style="background:var(--warn)"></i>Denied (429)</span></div>
     </div>
   </section>
 
@@ -472,10 +460,6 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
     $('#lockStat').textContent = 'Free'; $('#lockStatD').textContent = 'released by admin@example.com just now';
     $('#lockBody').innerHTML = '<p class="note">No drain_lock row for this universe. The next eviction request takes the lock.</p>';
     $('#unlockBtn').disabled = true;
-    renderReasons([
-      ['warn', 'Another guarded pod is terminating', 'All pods', 'yb-tserver-2 finishes terminating'],
-      ['bad', 'Fewer than 5 other tservers would be available', 'tserver pods', 'A replacement for yb-tserver-2 is ALIVE and heartbeating']
-    ]);
   });
 
   // Countdown on the lock
@@ -483,7 +467,6 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
   setInterval(function () {
     if (left <= 0 || !$('#expiresIn')) return;
     left--; $('#expiresIn').textContent = Math.floor(left / 60) + 'm ' + (left % 60) + 's';
-    if ($('#reasonTtl')) $('#reasonTtl').textContent = $('#expiresIn').textContent;
     $('#ttlBar').style.width = Math.round((total - left) / total * 100) + '%';
   }, 1000);
   var ago = 4;
@@ -501,19 +484,6 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
     var y = document.createElement('span'); y.className = 'dn'; y.style.height = (denied[i] / max * 84) + 'px';
     col.appendChild(x); col.appendChild(y); h.appendChild(col);
   });
-
-  // Current denial reasons
-  function renderReasons(list) {
-    $('#reasons').innerHTML = list.length ? list.map(function (r) {
-      return '<tr><td><span class="pill ' + r[0] + '">' + r[1] + '</span></td><td>' + r[2] + '</td><td>' + r[3] + '</td></tr>';
-    }).join('') : '<tr><td colspan="3" class="note">Nothing is blocking evictions. The next request is checked right away.</td></tr>';
-  }
-  renderReasons([
-    ['warn', 'Universe lock held', 'All pods', 'yb-tserver-2 is reported down or restarted, or the lock expires in <span id="reasonTtl">4m 46s</span>'],
-    ['warn', 'Another guarded pod is terminating', 'All pods', 'yb-tserver-2 finishes terminating'],
-    ['bad', 'Fewer than 5 other tservers would be available', 'tserver pods', 'A replacement for yb-tserver-2 is ALIVE and heartbeating']
-  ]);
-
 })();
 </script>
 </body>
