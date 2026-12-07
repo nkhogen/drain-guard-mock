@@ -111,6 +111,11 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
 .anno b { color: var(--accent); }
 .radio { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 6px; cursor: pointer; }
 .radio input { margin-top: 3px; }
+.card.api { margin-bottom: 16px; }
+.card.api h2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.card.api h2 .pill::before { display: none; }
+pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.5; margin: 8px 0; }
 @media (max-width: 560px) { dl.kv { grid-template-columns: 1fr; } dl.kv dt { margin-top: 6px; } }
 </style>
 </head>
@@ -143,7 +148,7 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
   <nav class="tabs" role="tablist">
     <button role="tab" aria-selected="true" data-view="status" data-lock="held">Drain Guard: lock held</button>
     <button role="tab" aria-selected="false" data-view="status" data-lock="free">Drain Guard: lock free</button>
-    <button role="tab" aria-selected="false" data-view="design">Design notes &amp; API</button>
+    <button role="tab" aria-selected="false" data-view="design">API</button>
   </nav>
 
   <!-- ===================== STATUS / OBSERVABILITY ===================== -->
@@ -224,70 +229,108 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
     </div>
   </section>
 
-  <!-- ===================== DESIGN NOTES ===================== -->
+  <!-- ===================== API ===================== -->
   <section class="view" id="view-design">
-    <h1>Design notes &amp; API</h1>
-    <p class="sub">What the screens above need from YBA.</p>
-    <div class="grid g2">
-      <div class="card">
-        <h2>Endpoints (v2 API)</h2>
-        <div class="table-wrap">
-        <table>
-          <thead><tr><th>Method / path</th><th>Purpose</th></tr></thead>
-          <tbody>
-            <tr><td class="mono">PUT /customers/{c}/universes/{u}/drain-guard</td><td>Submit EnableDrainGuard / DisableDrainGuard (or reconfigure). Returns a YBATask.</td></tr>
-            <tr><td class="mono">GET /customers/{c}/universes/{u}/drain-guard</td><td>Config and state from YBA's <code>drain_guard_config</code> / <code>drain_guard_deployment</code> tables; per deployment, the live ValidatingWebhookConfiguration, Deployment ready replicas and certificate expiry; the current lock row (read with the DB clock).</td></tr>
-            <tr><td class="mono">POST …/drain-guard/unlock</td><td>Body: the row's <code>owner_uid</code> and <code>created_at</code> as shown. Deletes only that row.</td></tr>
-          </tbody>
-        </table>
-        </div>
-      </div>
-      <div class="card">
-        <h2>Unlock rules</h2>
-        <ul style="margin:0; padding-left:18px">
-          <li>Deletes with a compare-and-delete: <code>DELETE FROM drain_lock WHERE universe_id=$1 AND created_at=$2 AND owner_uid=$3</code>. If the row changed since the page loaded, nothing is deleted and the page reloads.</li>
-          <li>A <code>yba_task</code> lease can't be unlocked while its task is running; the dialog links to the task (abort it instead). A lease left by a task that is no longer running can be unlocked.</li>
-          <li>A <code>validation_passed</code> row means a pod was just approved for eviction and may still be going down. The dialog warns that unlocking lets the next eviction be checked before that server settles.</li>
-          <li>Unlocking a <code>validating</code> row doesn't stop the running check; it may write its result back. The dialog says so.</li>
-          <li>Requires the universe's Update permission (RBAC), typing the universe name, and is audited (Audit log: "Drain Guard lock released").</li>
-          <li>An expired row is shown as "Expired (no lock)" with no Unlock button: drain-guard already treats it as free.</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h2>Status the page derives</h2>
-        <ul style="margin:0; padding-left:18px">
-          <li><b>Enforcing</b>: every deployment is installed, its ValidatingWebhookConfiguration exists and points at its release, and its Deployment has ready replicas.</li>
-          <li><b>Not enforcing in a cluster</b>: the ValidatingWebhookConfiguration is missing there, so evictions in that cluster aren't checked.</li>
-          <li><b>Blocking evictions in a cluster</b>: the webhook is registered but no drain-guard pod is ready, so with failurePolicy Fail every eviction there fails.</li>
-          <li><b>Disabled</b> / <b>Partially installed</b> (after a failed task), from the deployment's state and last error.</li>
-        </ul>
-        <p class="note">A ValidatingWebhookConfiguration has no status field: Kubernetes doesn't report whether calls to the webhook succeed. Its existence and contents say whether evictions are sent to drain-guard; the Deployment's ready replicas say whether drain-guard can answer.</p>
-      </div>
-      <div class="card">
-        <h2>Timeouts from runtime config</h2>
-        <p class="note" style="margin-top:-4px">Not shown in the Configure dialog. YBA passes them to drain-guard when it installs or reconfigures it. Proposed universe-scoped keys:</p>
-        <div class="table-wrap">
-        <table>
-          <thead><tr><th>Key</th><th>Default</th><th>drain-guard flag</th></tr></thead>
-          <tbody>
-            <tr><td class="mono">yb.drain_guard.validation_wait</td><td>20s</td><td class="mono">--validation-wait</td></tr>
-            <tr><td class="mono">yb.drain_guard.check_timeout</td><td>2m</td><td class="mono">--check-timeout</td></tr>
-            <tr><td class="mono">yb.drain_guard.eviction_settle_timeout</td><td>7m</td><td class="mono">--eviction-settle-timeout</td></tr>
-            <tr><td class="mono">yb.drain_guard.heartbeat_timeout</td><td>10s</td><td class="mono">--heartbeat-timeout</td></tr>
-            <tr><td class="mono">yb.drain_guard.readiness_lag</td><td>30s</td><td class="mono">--readiness-lag</td></tr>
-          </tbody>
-        </table>
-        </div>
-        <p class="note">A change takes effect on the next Enable or reconfigure task, which re-renders the Helm values. The drain-guard pods' terminationGracePeriodSeconds is derived from check_timeout + 5s.</p>
-      </div>
-      <div class="card">
-        <h2>Open questions</h2>
-        <ul style="margin:0; padding-left:18px">
-          <li>Eviction history and metrics are left out for now. The page shows only state YBA can read: its own deployment records, the Kubernetes resources and the lock row.</li>
-          <li>The Configure dialog is only Enable / Disable. Everything else is set by YBA: tserver and master min available (from the server counts, re-set by every task that changes them), lock database access, replicas, certificates and pod regex (from the universe and its zones), and timeouts (runtime config). Which runtime config keys to expose for the rest, e.g. replicas per cluster.</li>
-          <li>Whether enabling is allowed for universes on a DB version without are_nodes_safe_to_take_down, or blocked by the pre-check.</li>
-        </ul>
-      </div>
+    <h1>API</h1>
+    <p class="sub">YBA v2 API endpoints behind these screens, with request and response payloads. All paths are under <code>/api/v2/customers/{cUUID}/universes/{uniUUID}</code>.</p>
+
+    <div class="card api">
+      <h2><span class="pill info">GET</span> <span class="mono">/drain-guard</span></h2>
+      <p class="note">Drain Guard state of the universe: deployments per Kubernetes cluster and the current lock. Lock held:</p>
+<pre>200 OK
+{
+  "universe_uuid": "869193e5-ee23-41db-b245-d16e204bb635",
+  "enabled": true,
+  "state": "INSTALLED",
+  "effective_config": {
+    "tserver_min_available": 5,
+    "master_min_available": 2,
+    "guarded_pod_name_regex": "^yb-prod-payments-(yb-master|yb-tserver)-\\d+$",
+    "validation_wait": "20s",
+    "check_timeout": "2m",
+    "eviction_settle_timeout": "7m"
+  },
+  "deployments": [
+    {
+      "uuid": "5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a",
+      "kube_cluster_id": "aws-london",
+      "namespace": "yb-prod-payments",
+      "helm_release_name": "yb-prod-payments-drain-guard",
+      "chart_version": "2025.2.1",
+      "state": "INSTALLED",
+      "webhook_configuration_name": "yb-prod-payments-yb-prod-payments-drain-guard",
+      "webhook_registered": true,
+      "ready_replicas": 2,
+      "desired_replicas": 2,
+      "certificate_expires_at": "2027-03-01T11:20:00Z",
+      "last_task_uuid": "b2a1c3d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+      "last_error": null
+    }
+  ],
+  "lock": {
+    "phase": "validation_passed",
+    "owner_type": "tserver",
+    "owner_uid": "5f0c7a1e-91d2-4c0b-8a77-0e6b2a1d3c54",
+    "cluster": "aws-london",
+    "pod": "yb-prod-payments/yb-tserver-2",
+    "reason": "Eviction safe",
+    "server_uuid": "8a3e1c90b7d24f6e9c1d5b2a7e4f3c10",
+    "server_host": "yb-tserver-2.yb-tservers.yb-prod-payments.svc.cluster.local",
+    "allowed_at": "2026-12-07T11:52:03Z",
+    "created_at": "2026-12-07T11:51:12.418Z",
+    "updated_at": "2026-12-07T11:52:03Z",
+    "expires_at": "2026-12-07T11:59:03Z"
+  }
+}</pre>
+      <p class="note">Lock free: <code>"lock": null</code>. A YBA task lease: <code>"owner_type": "yba"</code>, <code>"phase": "yba_task"</code>, <code>"owner_uid"</code> is the task UUID, and <code>cluster</code>, <code>pod</code>, <code>reason</code> and the <code>server_*</code> fields are null. Disabled: <code>"enabled": false</code>, <code>"deployments": []</code>, <code>"lock": null</code>.</p>
+    </div>
+
+    <div class="card api">
+      <h2><span class="pill warn">PUT</span> <span class="mono">/drain-guard</span></h2>
+      <p class="note">Enable or disable Drain Guard. Runs a universe task (EnableDrainGuard or DisableDrainGuard).</p>
+<pre>Request
+{
+  "enabled": true
+}
+
+202 Accepted
+{
+  "task_uuid": "b2a1c3d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+  "resource_uuid": "869193e5-ee23-41db-b245-d16e204bb635"
+}
+
+400 Bad Request (already in the requested state)
+{
+  "success": false,
+  "error": "Drain Guard is already enabled for universe 869193e5-ee23-41db-b245-d16e204bb635"
+}</pre>
+    </div>
+
+    <div class="card api">
+      <h2><span class="pill bad">POST</span> <span class="mono">/drain-guard/unlock</span></h2>
+      <p class="note">Releases the current lock. Deletes the row only if <code>owner_uid</code> and <code>created_at</code> still match what the page showed.</p>
+<pre>Request
+{
+  "owner_uid": "5f0c7a1e-91d2-4c0b-8a77-0e6b2a1d3c54",
+  "created_at": "2026-12-07T11:51:12.418Z"
+}
+
+200 OK
+{
+  "released": true
+}
+
+409 Conflict (the lock changed or was already released)
+{
+  "success": false,
+  "error": "Drain Guard lock changed since it was read; reload and try again"
+}
+
+409 Conflict (YBA task lease whose task is still running)
+{
+  "success": false,
+  "error": "Drain Guard lock is held by running task b2a1c3d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+}</pre>
     </div>
   </section>
 </main>
