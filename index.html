@@ -225,14 +225,14 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
         <div class="legend"><span><i style="background:var(--ok)"></i>Allowed</span><span><i style="background:var(--warn)"></i>Denied (429)</span></div>
       </div>
       <div class="card">
-        <h2>Why evictions were denied (24h)</h2>
+        <h2>Why evictions are denied now</h2>
+        <p class="note" style="margin-top:-4px">The conditions that would deny the next eviction request, checked at the last refresh. Empty when an eviction would be checked right away.</p>
         <div class="table-wrap">
         <table>
-          <thead><tr><th>Reason</th><th>Count</th><th></th></tr></thead>
+          <thead><tr><th>Reason</th><th>Applies to</th><th>Clears when</th></tr></thead>
           <tbody id="reasons"></tbody>
         </table>
         </div>
-        <p class="note">Metrics come from drain-guard's Prometheus endpoint, scraped by YBA like other universe metrics.</p>
       </div>
     </div>
 
@@ -489,6 +489,10 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
     $('#lockStat').textContent = 'Free'; $('#lockStatD').textContent = 'released by admin@example.com just now';
     $('#lockBody').innerHTML = '<p class="note">No drain_lock row for this universe. The next eviction request takes the lock.</p>';
     $('#unlockBtn').disabled = true;
+    renderReasons([
+      ['warn', 'Another guarded pod is terminating', 'All pods', 'yb-tserver-2 finishes terminating'],
+      ['bad', 'Fewer than 5 other tservers would be available', 'tserver pods', 'A replacement for yb-tserver-2 is ALIVE and heartbeating']
+    ]);
     events.unshift(['11:54:19', 'yb-tserver-2', 'aws-london', 'admin@example.com', 'Unlocked by user', 'validation_passed row released from the YBA UI', '—']);
     renderEvents();
   });
@@ -498,6 +502,7 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
   setInterval(function () {
     if (left <= 0 || !$('#expiresIn')) return;
     left--; $('#expiresIn').textContent = Math.floor(left / 60) + 'm ' + (left % 60) + 's';
+    if ($('#reasonTtl')) $('#reasonTtl').textContent = $('#expiresIn').textContent;
     $('#ttlBar').style.width = Math.round((total - left) / total * 100) + '%';
   }, 1000);
   var ago = 4;
@@ -516,17 +521,17 @@ input[type=text], input[type=number], select { font: inherit; width: 100%; paddi
     col.appendChild(x); col.appendChild(y); h.appendChild(col);
   });
 
-  // Denial reasons
-  var reasons = [
-    ['Another guarded pod is terminating or not Ready', 4, 'warn'],
-    ['Universe lock held (another eviction settling)', 3, 'warn'],
-    ['Validation in progress (retry gets the result)', 2, 'info'],
-    ['Tablet under-replicated in primary placement', 2, 'warn'],
-    ['Fewer than 5 other tservers available', 1, 'bad']
-  ];
-  $('#reasons').innerHTML = reasons.map(function (r) {
-    return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td style="width:40%"><div class="bar"><span style="width:' + (r[1] / 4 * 100) + '%;background:var(--' + (r[2] === 'info' ? 'accent' : r[2]) + ')"></span></div></td></tr>';
-  }).join('');
+  // Current denial reasons
+  function renderReasons(list) {
+    $('#reasons').innerHTML = list.length ? list.map(function (r) {
+      return '<tr><td><span class="pill ' + r[0] + '">' + r[1] + '</span></td><td>' + r[2] + '</td><td>' + r[3] + '</td></tr>';
+    }).join('') : '<tr><td colspan="3" class="note">Nothing is blocking evictions. The next request is checked right away.</td></tr>';
+  }
+  renderReasons([
+    ['warn', 'Universe lock held', 'All pods', 'yb-tserver-2 is reported down or restarted, or the lock expires in <span id="reasonTtl">4m 46s</span>'],
+    ['warn', 'Another guarded pod is terminating', 'All pods', 'yb-tserver-2 finishes terminating'],
+    ['bad', 'Fewer than 5 other tservers would be available', 'tserver pods', 'A replacement for yb-tserver-2 is ALIVE and heartbeating']
+  ]);
 
   // Events
   var events = [
