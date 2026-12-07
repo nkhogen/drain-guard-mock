@@ -4,235 +4,272 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Drain Guard UI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
+/* Tokens from YBA managed/ui/src/redesign/theme (variables.ts, mainTheme.ts). */
 :root {
-  --bg: #f6f7f9; --panel: #ffffff; --ink: #1c2230; --muted: #5d6676; --line: #dfe3ea;
-  --accent: #2b59c3; --accent-ink: #ffffff; --ok: #1f7a4d; --ok-bg: #e3f4ea;
-  --warn: #8a5a00; --warn-bg: #fdf1d8; --bad: #b42318; --bad-bg: #fde7e5;
-  --info-bg: #e7eefc; --code: #f0f2f6; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.1);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #12151c; --panel: #1a1f29; --ink: #e6e9ef; --muted: #9aa3b2; --line: #2c3340;
-    --accent: #7ea2ff; --accent-ink: #0c1222; --ok: #5fd39a; --ok-bg: #12301f;
-    --warn: #f2c063; --warn-bg: #33270b; --bad: #ff8a80; --bad-bg: #3a1513;
-    --info-bg: #1b2742; --code: #222836; --shadow: none;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #12151c; --panel: #1a1f29; --ink: #e6e9ef; --muted: #9aa3b2; --line: #2c3340;
-  --accent: #7ea2ff; --accent-ink: #0c1222; --ok: #5fd39a; --ok-bg: #12301f;
-  --warn: #f2c063; --warn-bg: #33270b; --bad: #ff8a80; --bad-bg: #3a1513;
-  --info-bg: #1b2742; --code: #222836; --shadow: none;
+  --primary-100: #F2F6FF; --primary-200: #E5EDFF; --primary-600: #2B59C3; --primary-700: #1A44A5;
+  --grey-50: #F7F9FB; --grey-100: #F0F4F7; --grey-200: #E9EEF2; --grey-300: #D7DEE4;
+  --grey-600: #6D7C88; --grey-700: #4E5F6D; --grey-900: #0B1117;
+  --orange-500: #EF5824; --orange-700: #DC4E1D; --orange-900: #A73D19;
+  --bg: #F7FAFC; --paper: #FFFFFF;
+  --yb-dark-gray: #232329; --yb-gray: #DEDEE0; --yb-border-gray: #E5E5E9; --label-bg: #151730;
+  --text-dark-gray: #67666C;
+  --pill-ready-bg: #CDEFE0; --pill-ready-text: #097245;
+  --pill-progress-bg: #CBDAFF; --pill-progress-text: #1A44A5;
+  --pill-warn-bg: #FFEEC8; --pill-warn-text: #9D6C00; --pill-warn-icon: #FFA400;
+  --pill-danger-bg: #FDE2E2; --pill-danger-text: #8F0000; --pill-danger-icon: #DA1515;
+  --pill-inactive-bg: #E9EEF2; --pill-inactive-text: #4E5F6D;
+  --radius: 8px; --shadow-light: 0 0 4px 0 rgba(0,0,0,0.1); --shadow-thick: 0 0 8px 0 rgba(0,0,0,0.1);
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink);
-  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-header.top { background: var(--panel); border-bottom: 1px solid var(--line); padding: 12px 16px;
-  display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
-.crumbs { color: var(--muted); font-size: 13px; }
-.crumbs b { color: var(--ink); }
-.mock-note { font-size: 12px; color: var(--muted); }
-main { max-width: 1180px; margin: 0 auto; padding: 16px; }
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 16px; overflow-x: auto; }
-.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 12px;
-  color: var(--muted); font: inherit; cursor: pointer; white-space: nowrap; }
-.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
-.view { display: none; } .view.active { display: block; }
-h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 0 0 10px; }
-h3 { font-size: 14px; margin: 0 0 8px; }
-p.sub { color: var(--muted); margin: 0 0 16px; }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; box-shadow: var(--shadow); }
-.grid { display: grid; gap: 16px; }
-.g2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
-.g4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
-.stat .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
-.stat .v { font-size: 22px; font-weight: 600; margin-top: 4px; }
-.stat .d { color: var(--muted); font-size: 12px; margin-top: 2px; }
-.pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
-.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.ok { color: var(--ok); background: var(--ok-bg); } .warn { color: var(--warn); background: var(--warn-bg); }
-.bad { color: var(--bad); background: var(--bad-bg); } .info { color: var(--accent); background: var(--info-bg); }
-.btn { font: inherit; border-radius: 6px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--line);
-  background: var(--panel); color: var(--ink); }
-.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.btn.danger { background: var(--bad); color: #fff; border-color: var(--bad); }
-.btn:disabled { opacity: .45; cursor: not-allowed; }
-.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.spread { justify-content: space-between; }
-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
-th { color: var(--muted); font-weight: 600; font-size: 12px; }
-.table-wrap { overflow-x: auto; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--grey-900); font: 400 13px/1.25 "Inter", sans-serif; }
 code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
-code { background: var(--code); padding: 1px 5px; border-radius: 4px; }
-dl.kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; margin: 0; }
-dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; word-break: break-word; }
-.field { margin-bottom: 14px; }
-.field label { display: block; font-weight: 600; margin-bottom: 4px; }
-.field .help { color: var(--muted); font-size: 12px; margin-top: 3px; }
-input[type=text], input[type=number], select { font: inherit; width: 100%; padding: 7px 9px; border-radius: 6px;
-  border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
-.toggle { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
-.toggle input { width: 38px; height: 22px; appearance: none; background: var(--line); border-radius: 999px; position: relative; cursor: pointer; margin: 0; }
-.toggle input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
-.toggle input:checked { background: var(--accent); } .toggle input:checked::after { left: 19px; }
-.callout { border-radius: 6px; padding: 10px 12px; font-size: 13px; margin-bottom: 14px; }
-.steps { list-style: none; padding: 0; margin: 0; counter-reset: s; }
-.steps li { counter-increment: s; display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--line); }
-.steps li::before { content: counter(s); flex: 0 0 22px; height: 22px; border-radius: 50%; background: var(--info-bg);
-  color: var(--accent); font-size: 12px; font-weight: 700; display: grid; place-items: center; }
-.steps li.done::before { content: "✓"; background: var(--ok-bg); color: var(--ok); }
-.steps li.run::before { content: "…"; background: var(--warn-bg); color: var(--warn); }
-.steps .t { flex: 1; } .steps .m { color: var(--muted); font-size: 12px; }
-.bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
-.bar > span { display: block; height: 100%; background: var(--accent); }
-.hist { display: flex; align-items: flex-end; gap: 3px; height: 90px; padding-top: 6px; }
-.hist div { flex: 1; display: flex; flex-direction: column-reverse; min-width: 4px; }
-.hist .a { background: var(--ok); } .hist .dn { background: var(--warn); }
-.legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
-.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
-.backdrop { position: fixed; inset: 0; background: rgba(10,14,22,.55); display: none; align-items: flex-start; justify-content: center;
-  padding: 40px 16px; overflow-y: auto; z-index: 10; }
-.backdrop.open { display: flex; }
-.modal { background: var(--panel); border-radius: 10px; width: 100%; max-width: 720px; border: 1px solid var(--line); }
-.modal header { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
-.modal .body { padding: 18px; } .modal footer { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
-.x { background: none; border: 0; font-size: 20px; color: var(--muted); cursor: pointer; }
-.menu { position: relative; display: inline-block; }
-.menu-list { position: absolute; right: 0; top: 40px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
-  min-width: 240px; box-shadow: 0 8px 24px rgba(0,0,0,.18); display: none; z-index: 5; padding: 4px; }
+
+/* Mockup state switcher: not part of YBA. */
+.mock-bar { background: var(--label-bg); color: #fff; padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 11.5px; }
+.mock-bar .lbl { opacity: .7; text-transform: uppercase; letter-spacing: .04em; }
+.mock-bar button { font: inherit; color: #fff; background: transparent; border: 1px solid rgba(255,255,255,.3); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+.mock-bar button[aria-pressed="true"] { background: #fff; color: var(--label-bg); border-color: #fff; font-weight: 600; }
+.mock-bar .sample { margin-left: auto; opacity: .7; }
+
+/* App shell */
+.app { display: flex; min-height: calc(100vh - 36px); }
+.sidebar { width: 232px; flex: 0 0 232px; background: var(--paper); box-shadow: inset -1px 0 0 0 var(--grey-200); padding: 12px 8px; }
+.brand { display: flex; align-items: center; gap: 8px; padding: 4px 8px 16px; font-weight: 700; font-size: 15px; }
+.brand i { width: 22px; height: 22px; border-radius: 6px; background: var(--orange-500); display: inline-block; }
+.nav a { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 6px; color: var(--yb-dark-gray); text-decoration: none; font-size: 13px; }
+.nav a:hover { background: var(--primary-100); }
+.nav a.active { background: var(--primary-200); color: var(--primary-700); font-weight: 600; }
+.nav a i { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid currentColor; opacity: .6; display: inline-block; }
+.main { flex: 1; min-width: 0; padding: 16px 24px 40px; }
+
+/* Universe header */
+.crumbs { font-size: 13px; color: var(--grey-600); margin-bottom: 8px; }
+.crumbs a { color: var(--primary-600); text-decoration: none; }
+.uni-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.uni-title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.uni-title h2 { font-size: 24px; font-weight: 700; margin: 0; }
+.uni-meta { color: var(--grey-600); font-size: 11.5px; margin-top: 6px; }
+
+/* Tabs (MuiTabs) */
+.tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--yb-border-gray); margin: 16px 0 20px; overflow-x: auto; }
+.tabs span { padding: 10px 0 8px; font-size: 14px; font-weight: 500; color: var(--label-bg); border-bottom: 4px solid transparent; white-space: nowrap; cursor: default; }
+.tabs span.active { border-bottom-color: var(--orange-500); }
+
+/* Buttons (MuiButton contained / outlined / text) */
+.btn { font: 300 14px "Inter", sans-serif; height: 32px; padding: 0 12px; border-radius: var(--radius); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.btn.primary { color: #fff; background: var(--orange-500); border: 0; }
+.btn.primary:hover { background: var(--orange-700); }
+.btn.primary:disabled { background: var(--grey-300); color: var(--grey-600); cursor: not-allowed; }
+.btn.secondary { color: var(--yb-dark-gray); background: #fff; border: 1px solid var(--yb-gray); }
+.btn.secondary:hover { background: var(--yb-border-gray); border-color: var(--yb-border-gray); }
+.btn.secondary:disabled { opacity: .65; cursor: not-allowed; }
+.btn.lg { height: 44px; padding: 0 16px; }
+
+/* Status pills (ybacolors pill*) */
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.pill.ready { background: var(--pill-ready-bg); color: var(--pill-ready-text); }
+.pill.progress { background: var(--pill-progress-bg); color: var(--pill-progress-text); }
+.pill.warn { background: var(--pill-warn-bg); color: var(--pill-warn-text); }
+.pill.warn::before { background: var(--pill-warn-icon); }
+.pill.danger { background: var(--pill-danger-bg); color: var(--pill-danger-text); }
+.pill.danger::before { background: var(--pill-danger-icon); }
+.pill.inactive { background: var(--pill-inactive-bg); color: var(--pill-inactive-text); }
+
+/* Paper / cards */
+.paper { background: var(--paper); border: 1px solid var(--grey-300); border-radius: var(--radius); padding: 16px; }
+.paper-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.paper-head h4 { font-size: 15px; font-weight: 700; margin: 0; }
+.paper-head .left { display: flex; align-items: center; gap: 8px; }
+.grid { display: grid; gap: 16px; }
+.g4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.g2 { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); }
+.stat .k { font-size: 11.5px; font-weight: 500; color: var(--grey-600); text-transform: uppercase; }
+.stat .v { font-size: 18px; font-weight: 700; margin-top: 8px; display: flex; align-items: center; gap: 8px; }
+.stat .d { font-size: 11.5px; color: var(--grey-600); margin-top: 6px; }
+.section-title { font-size: 18px; font-weight: 700; margin: 0 0 4px; }
+.section-sub { color: var(--grey-600); margin: 0 0 16px; }
+.helper { font-size: 11.5px; color: var(--grey-600); line-height: 16px; }
+
+/* Key-value list */
+dl.kv { display: grid; grid-template-columns: 180px 1fr; gap: 10px 16px; margin: 0; }
+dl.kv dt { font-size: 11.5px; font-weight: 500; color: var(--grey-600); text-transform: uppercase; padding-top: 1px; }
+dl.kv dd { margin: 0; word-break: break-word; }
+
+/* Tables (MuiTableContainer / MuiTableCell) */
+.table-wrap { border: 1px solid var(--grey-300); border-radius: var(--radius); padding: 3px 10px 10px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th { font-size: 11.5px; font-weight: 600; text-align: left; padding: 8px 8px 8px 0; border-bottom: 1px solid var(--grey-300); color: var(--yb-dark-gray); }
+td { font-weight: 400; line-height: 1.43; padding: 12px 8px 12px 0; border-bottom: 1px solid var(--grey-300); vertical-align: top; }
+tbody tr:last-child td { border-bottom: 0; }
+
+/* Banners */
+.banner { border-radius: var(--radius); padding: 12px 16px; font-size: 13px; line-height: 1.4; }
+.banner.info { background: var(--primary-100); border: 1px solid var(--primary-200); }
+.banner.ready { background: #F0FAF6; border: 1px solid var(--pill-ready-bg); }
+.banner.warn { background: #FFF6E3; border: 1px solid var(--pill-warn-bg); }
+.banner.danger { background: #FEEDED; border: 1px solid var(--pill-danger-bg); }
+
+/* Actions menu (MuiMenu) */
+.menu { position: relative; }
+.menu-list { position: absolute; right: 0; top: 36px; background: #fff; border: 1px solid var(--grey-300); border-radius: var(--radius); box-shadow: var(--shadow-thick); min-width: 240px; padding: 4px 0; display: none; z-index: 20; }
 .menu-list.open { display: block; }
-.menu-list button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 8px 10px; font: inherit; color: var(--ink); border-radius: 5px; cursor: pointer; }
-.menu-list button:hover { background: var(--bg); } .menu-list .sep { border-top: 1px solid var(--line); margin: 4px 0; }
-.menu-list .new { font-size: 10px; margin-left: 6px; }
-.note { font-size: 12px; color: var(--muted); }
-.anno { border-left: 3px solid var(--accent); background: var(--info-bg); padding: 8px 10px; border-radius: 0 6px 6px 0; font-size: 12px; margin-top: 12px; }
-.anno b { color: var(--accent); }
-.radio { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 6px; cursor: pointer; }
-.radio input { margin-top: 3px; }
-.card.api { margin-bottom: 16px; }
-.card.api h2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.card.api h2 .pill::before { display: none; }
-pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow-x: auto;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.5; margin: 8px 0; }
-@media (max-width: 560px) { dl.kv { grid-template-columns: 1fr; } dl.kv dt { margin-top: 6px; } }
+.menu-list button { display: block; width: 100%; height: 32px; text-align: left; padding: 0 16px; font: 400 13px "Inter", sans-serif; color: var(--grey-900); background: none; border: 0; cursor: pointer; }
+.menu-list button:hover { background: var(--primary-100); }
+.menu-list hr { border: 0; border-top: 1px solid var(--grey-200); margin: 4px 0; }
+
+/* Dialog (MuiDialog) */
+.backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: flex-start; justify-content: center; padding: 64px 16px; overflow-y: auto; z-index: 30; }
+.backdrop.open { display: flex; }
+.dialog { width: 100%; max-width: 608px; background: #fff; border-radius: var(--radius); border: 1px solid var(--grey-300); overflow: hidden; }
+.dialog-title { display: flex; align-items: center; justify-content: space-between; padding: 16px; border-bottom: 1px solid var(--grey-200); }
+.dialog-title h4 { font-size: 18px; font-weight: 700; margin: 0; }
+.dialog-close { background: none; border: 0; font-size: 22px; color: var(--grey-600); cursor: pointer; line-height: 1; }
+.dialog-content { padding: 16px; display: grid; gap: 16px; }
+.dialog-actions { background: var(--grey-200); padding: 16px; display: flex; justify-content: flex-end; gap: 8px; }
+
+/* Form controls */
+.input-label { display: block; font-size: 11.5px; line-height: 16px; font-weight: 500; color: var(--grey-600); text-transform: uppercase; margin-bottom: 4px; }
+input[type=text] { width: 100%; height: 42px; border: 1px solid var(--yb-gray); border-radius: var(--radius); padding: 6px 10px; font: 400 13px "Inter", sans-serif; color: var(--grey-900); }
+input[type=text]:focus { outline: none; border-color: #EF582480; box-shadow: inset 0 1px 1px rgb(0 0 0 / 8%), 0 0 8px rgb(239 88 36 / 20%); }
+.switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; }
+.switch input { appearance: none; width: 36px; height: 20px; border-radius: 10px; background: var(--grey-300); position: relative; cursor: pointer; margin: 0; transition: background .15s; }
+.switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: var(--shadow-light); transition: left .15s; }
+.switch input:checked { background: var(--orange-500); }
+.switch input:checked::after { left: 18px; }
+
+/* API view */
+.view { display: none; } .view.active { display: block; }
+.api-card { background: var(--paper); border: 1px solid var(--grey-300); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+.api-card h2 { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; margin: 0 0 8px; }
+.api-card .pill::before { display: none; }
+pre { background: var(--grey-50); border: 1px solid var(--grey-300); border-radius: var(--radius); padding: 12px; overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.5; margin: 8px 0; }
+
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .main { padding: 16px; }
+  .g2 { grid-template-columns: 1fr; }
+  dl.kv { grid-template-columns: 1fr; gap: 2px; } dl.kv dd { margin-bottom: 8px; }
+}
 </style>
 </head>
 <body>
-<header class="top">
-  <div>
-    <div class="crumbs">Universes / <b>prod-payments-k8s</b> · Kubernetes · 3 Kubernetes clusters · 2025.2.1.0-b12</div>
-    <div class="mock-note">UI mockup for PLAT-23586 (PR #39907). All data on this page is sample data.</div>
-  </div>
-  <div class="row">
-    <span class="pill ok" id="hdrPill">Drain Guard: Enabled</span>
-    <button class="btn" id="themeBtn" type="button" aria-label="Toggle light or dark theme">Theme</button>
-    <div class="menu">
-      <button class="btn primary" id="actionsBtn" type="button" aria-haspopup="true" aria-expanded="false">Actions ▾</button>
-      <div class="menu-list" id="actionsMenu" role="menu">
-        <button type="button" role="menuitem">Edit Universe</button>
-        <button type="button" role="menuitem">Upgrade Database Version</button>
-        <button type="button" role="menuitem">Edit Kubernetes Overrides</button>
-        <div class="sep"></div>
-        <button type="button" role="menuitem" id="menuDG">Configure Drain Guard <span class="pill info new">New</span></button>
-        <div class="sep"></div>
-        <button type="button" role="menuitem">Pause Universe</button>
-        <button type="button" role="menuitem">Delete Universe</button>
-      </div>
-    </div>
-  </div>
-</header>
+<div class="mock-bar" role="toolbar" aria-label="Mockup state">
+  <span class="lbl">Mockup</span>
+  <button type="button" data-state="held" aria-pressed="true">Lock held</button>
+  <button type="button" data-state="failed" aria-pressed="false">Validation failed</button>
+  <button type="button" data-state="free" aria-pressed="false">Lock free</button>
+  <button type="button" data-state="api" aria-pressed="false">API</button>
+  <span class="sample">PLAT-23586 · sample data</span>
+</div>
 
-<main>
-  <nav class="tabs" role="tablist">
-    <button role="tab" aria-selected="true" data-view="status" data-lock="held">Drain Guard: lock held</button>
-    <button role="tab" aria-selected="false" data-view="status" data-lock="failed">Drain Guard: validation failed</button>
-    <button role="tab" aria-selected="false" data-view="status" data-lock="free">Drain Guard: lock free</button>
-    <button role="tab" aria-selected="false" data-view="design">API</button>
-  </nav>
+<div class="app">
+  <aside class="sidebar" aria-label="YBA navigation">
+    <div class="brand"><i></i>YugabyteDB Anywhere</div>
+    <nav class="nav">
+      <a href="#"><i></i>Dashboard</a>
+      <a href="#" class="active"><i></i>Universes</a>
+      <a href="#"><i></i>Tasks</a>
+      <a href="#"><i></i>Alerts</a>
+      <a href="#"><i></i>Integrations</a>
+      <a href="#"><i></i>Backups</a>
+      <a href="#"><i></i>Admin</a>
+    </nav>
+  </aside>
 
-  <!-- ===================== STATUS / OBSERVABILITY ===================== -->
-  <section class="view active" id="view-status">
-    <div class="row spread" style="margin-bottom:12px">
-      <div>
-        <h1>Drain Guard</h1>
-        <p class="sub" style="margin:0">Blocks Kubernetes pod evictions (node drains, autoscalers) that would take down more masters or tservers than this universe tolerates.</p>
-      </div>
-      <div class="row">
-        <span class="note" id="refreshed">Refreshed 4s ago</span>
-        <button class="btn" type="button" id="refreshBtn">Refresh</button>
-        <button class="btn" type="button" id="openCfg2">Configure…</button>
-      </div>
-    </div>
-
-    <div class="grid g4" style="margin-bottom:16px">
-      <div class="card stat"><div class="k">Protection</div><div class="v"><span class="pill ok" id="protPill">Enforcing</span></div><div class="d">Webhook registered in 3 of 3 clusters</div></div>
-      <div class="card stat"><div class="k">Universe lock</div><div class="v" id="lockStat">Held</div><div class="d" id="lockStatD">validation_passed · settling</div></div>
-      <div class="card stat"><div class="k">Deployments</div><div class="v">3/3 installed</div><div class="d">6 of 6 drain-guard pods ready</div></div>
-      <div class="card stat"><div class="k">Webhook certificate</div><div class="v">83 days</div><div class="d">soonest expiry, renewed by cert-manager</div></div>
-    </div>
-
-    <div class="grid g2" style="margin-bottom:16px">
-      <!-- current lock -->
-      <div class="card" id="lockCard">
-        <div class="row spread" style="margin-bottom:10px">
-          <div class="row">
-            <h2 style="margin:0">Current lock</h2>
-            <span class="pill warn" id="phasePill">validation_passed</span>
+  <div class="main">
+    <section class="view active" id="view-ui">
+      <div class="crumbs"><a href="#">Universes</a> / prod-payments-k8s</div>
+      <div class="uni-head">
+        <div>
+          <div class="uni-title">
+            <h2>prod-payments-k8s</h2>
+            <span class="pill ready">Ready</span>
           </div>
-          <button class="btn danger" type="button" id="unlockBtn" style="padding:6px 12px">Unlock…</button>
+          <div class="uni-meta">Kubernetes · 3 Kubernetes clusters · 2025.2.1.0-b12</div>
         </div>
-        <div id="lockBody">
+        <div class="menu">
+          <button class="btn secondary" id="actionsBtn" type="button" aria-haspopup="true" aria-expanded="false">Actions ▾</button>
+          <div class="menu-list" id="actionsMenu" role="menu">
+            <button type="button" role="menuitem">Edit Universe</button>
+            <button type="button" role="menuitem">Upgrade Database Version</button>
+            <button type="button" role="menuitem">Edit Kubernetes Overrides</button>
+            <button type="button" role="menuitem" id="menuDG">Configure Drain Guard</button>
+            <hr>
+            <button type="button" role="menuitem">Pause Universe</button>
+            <button type="button" role="menuitem">Delete Universe</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Universe tabs">
+        <span>Overview</span><span>Nodes</span><span>Metrics</span><span>Queries</span><span>Tables</span>
+        <span>Backups</span><span>Health</span><span>Alerts</span><span class="active">Drain Guard</span>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap">
+        <div>
+          <h3 class="section-title">Drain Guard</h3>
+          <p class="section-sub">Blocks Kubernetes pod evictions (node drains, autoscalers) that would take down more masters or tservers than this universe tolerates.</p>
+        </div>
+        <span class="pill ready" id="hdrPill">Enabled</span>
+      </div>
+
+      <div class="grid g4" style="margin-bottom:16px">
+        <div class="paper stat"><div class="k">Protection</div><div class="v"><span class="pill ready">Enforcing</span></div><div class="d">Webhook registered in 3 of 3 clusters</div></div>
+        <div class="paper stat"><div class="k">Universe lock</div><div class="v" id="lockStat">Held</div><div class="d" id="lockStatD">validation_passed · settling</div></div>
+        <div class="paper stat"><div class="k">Deployments</div><div class="v">3/3 installed</div><div class="d">6 of 6 drain-guard pods ready</div></div>
+        <div class="paper stat"><div class="k">Webhook certificate</div><div class="v">83 days</div><div class="d">Soonest expiry, renewed by cert-manager</div></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="paper">
+          <div class="paper-head">
+            <div class="left"><h4>Current lock</h4><span class="pill warn" id="phasePill">validation_passed</span></div>
+            <button class="btn secondary" type="button" id="unlockBtn">Unlock</button>
+          </div>
+          <div id="lockBody"></div>
+        </div>
+
+        <div class="paper">
+          <div class="paper-head"><div class="left"><h4>Deployments</h4></div></div>
+          <p class="helper" style="margin:-8px 0 12px">One Helm release per Kubernetes cluster and namespace of the universe.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Kubernetes cluster / namespace</th><th>Status</th><th>Ready pods</th><th>Cert expires</th><th>Chart</th></tr></thead>
+              <tbody>
+                <tr><td>aws-london<div class="helper mono">yb-prod-payments</div></td><td><span class="pill ready">Healthy</span></td><td>2/2</td><td>83 days</td><td class="mono">2025.2.1</td></tr>
+                <tr><td>aws-frankfurt<div class="helper mono">yb-prod-payments</div></td><td><span class="pill ready">Healthy</span></td><td>2/2</td><td>83 days</td><td class="mono">2025.2.1</td></tr>
+                <tr><td>gke-dublin<div class="helper mono">yb-prod-payments</div></td><td><span class="pill ready">Healthy</span></td><td>2/2</td><td>83 days</td><td class="mono">2025.2.1</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="helper" style="margin-top:8px">Healthy: installed, webhook registered and drain-guard pods ready.</p>
+
+          <div class="paper-head" style="margin:20px 0 12px"><div class="left"><h4>Configuration in effect</h4></div></div>
           <dl class="kv">
-            <dt>Pod</dt><dd class="mono">yb-prod-payments/yb-tserver-2</dd>
-            <dt>Owner type</dt><dd>tserver</dd>
-            <dt>Owner UID</dt><dd class="mono">5f0c7a1e-91d2-4c0b-8a77-0e6b2a1d3c54 <span class="note">(pod UID)</span></dd>
-            <dt>Kubernetes cluster</dt><dd>aws-london</dd>
-            <dt>Reason</dt><dd class="mono">Eviction safe</dd>
-            <dt>Server allowed down</dt><dd class="mono">8a3e1c90b7d24f6e9c1d5b2a7e4f3c10 <span class="note">(server_uuid)</span></dd>
-            <dt>Server host</dt><dd class="mono">yb-tserver-2.yb-tservers.yb-prod-payments.svc.cluster.local</dd>
-            <dt>Allowed at</dt><dd>11:52:03 UTC (2m 14s ago)</dd>
-            <dt>Created / updated</dt><dd>11:51:12 UTC / 11:52:03 UTC</dd>
-            <dt>Expires</dt><dd><span id="expiresIn">4m 46s</span> <span class="note">(settle timeout 7m from allowed_at, DB clock)</span></dd>
+            <dt>tserver min available</dt><dd>5 <span class="helper">(derived: universe-wide tservers − 1, read replicas included)</span></dd>
+            <dt>master min available</dt><dd>2 <span class="helper">(derived: a majority of masters)</span></dd>
+            <dt>Timeouts</dt><dd>validation wait 20s · check 2m · eviction settle 7m <span class="helper">(runtime config <code>yb.drain_guard.*</code>)</span></dd>
+            <dt>Guarded pod regex</dt><dd class="mono">^yb-prod-payments-(yb-master|yb-tserver)-\d+$</dd>
           </dl>
         </div>
       </div>
+    </section>
 
-      <!-- webhook instances -->
-      <div class="card">
-        <h2>Deployments</h2>
-        <p class="note" style="margin-top:-4px">One Helm release per Kubernetes cluster and namespace of the universe. Read from each cluster when the page loads: the ValidatingWebhookConfiguration, the Deployment and the webhook Certificate.</p>
-        <div class="table-wrap">
-        <table>
-          <thead><tr><th>Kubernetes cluster / namespace</th><th>Status</th><th>Ready pods</th><th>Cert expires</th><th>Chart</th></tr></thead>
-          <tbody>
-            <tr><td>aws-london<div class="note mono">yb-prod-payments</div></td><td><span class="pill ok">Healthy</span></td><td>2/2</td><td>83 days</td><td class="mono">2025.2.1</td></tr>
-            <tr><td>aws-frankfurt<div class="note mono">yb-prod-payments</div></td><td><span class="pill ok">Healthy</span></td><td>2/2</td><td>83 days</td><td class="mono">2025.2.1</td></tr>
-            <tr><td>gke-dublin<div class="note mono">yb-prod-payments</div></td><td><span class="pill ok">Healthy</span></td><td>2/2</td><td>83 days</td><td class="mono">2025.2.1</td></tr>
-          </tbody>
-        </table>
-        </div>
-        <p class="note">Healthy: installed, webhook registered and drain-guard pods ready.</p>
-        <h3 style="margin-top:14px">Configuration in effect</h3>
-        <dl class="kv">
-          <dt>tserver min available</dt><dd>5 <span class="note">(derived by YBA: universe-wide tservers − 1, read replicas included; updated on every edit)</span></dd>
-          <dt>master min available</dt><dd>2 <span class="note">(derived by YBA: a majority of masters)</span></dd>
-          <dt>Timeouts</dt><dd>validation wait 20s · check 2m · eviction settle 7m · heartbeat 10s · readiness lag 30s <span class="note">(runtime config <code>yb.drain_guard.*</code>)</span></dd>
-          <dt>Guarded pod regex</dt><dd class="mono">^yb-prod-payments-(yb-master|yb-tserver)-\d+$</dd>
-        </dl>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===================== API ===================== -->
+<!-- ===================== API ===================== -->
   <section class="view" id="view-design">
-    <h1>API</h1>
-    <p class="sub">YBA v2 API endpoints behind these screens, with request and response payloads. All paths are under <code>/api/v2/customers/{cUUID}/universes/{uniUUID}</code>.</p>
+    <h3 class="section-title">API</h3>
+    <p class="section-sub">YBA v2 API endpoints behind these screens, with request and response payloads. All paths are under <code>/api/v2/customers/{cUUID}/universes/{uniUUID}</code>.</p>
 
-    <div class="card api">
-      <h2><span class="pill info">GET</span> <span class="mono">/drain-guard</span></h2>
-      <p class="note">Drain Guard state of the universe: deployments per Kubernetes cluster and the current lock. Lock held:</p>
+    <div class="api-card">
+      <h2><span class="pill progress">GET</span> <span class="mono">/drain-guard</span></h2>
+      <p class="helper">Drain Guard state of the universe: deployments per Kubernetes cluster and the current lock. Lock held:</p>
 <pre>200 OK
 {
   "universe_uuid": "869193e5-ee23-41db-b245-d16e204bb635",
@@ -278,12 +315,12 @@ pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px
     "expires_at": "2026-12-07T11:59:03Z"
   }
 }</pre>
-      <p class="note">Lock free: <code>"lock": null</code>. A YBA task lease: <code>"owner_type": "yba"</code>, <code>"phase": "yba_task"</code>, <code>"owner_uid"</code> is the task UUID, and <code>cluster</code>, <code>pod</code>, <code>reason</code> and the <code>server_*</code> fields are null. Disabled: <code>"enabled": false</code>, <code>"deployments": []</code>, <code>"lock": null</code>.</p>
+      <p class="helper">Lock free: <code>"lock": null</code>. A YBA task lease: <code>"owner_type": "yba"</code>, <code>"phase": "yba_task"</code>, <code>"owner_uid"</code> is the task UUID, and <code>cluster</code>, <code>pod</code>, <code>reason</code> and the <code>server_*</code> fields are null. Disabled: <code>"enabled": false</code>, <code>"deployments": []</code>, <code>"lock": null</code>.</p>
     </div>
 
-    <div class="card api">
+    <div class="api-card">
       <h2><span class="pill warn">PUT</span> <span class="mono">/drain-guard</span></h2>
-      <p class="note">Enable or disable Drain Guard. Runs a universe task (EnableDrainGuard or DisableDrainGuard).</p>
+      <p class="helper">Enable or disable Drain Guard. Runs a universe task (EnableDrainGuard or DisableDrainGuard).</p>
 <pre>Request
 {
   "enabled": true
@@ -302,9 +339,9 @@ pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px
 }</pre>
     </div>
 
-    <div class="card api">
-      <h2><span class="pill bad">POST</span> <span class="mono">/drain-guard/unlock</span></h2>
-      <p class="note">Releases the current lock. Deletes the row only if <code>owner_uid</code> and <code>created_at</code> still match what the page showed.</p>
+    <div class="api-card">
+      <h2><span class="pill danger">POST</span> <span class="mono">/drain-guard/unlock</span></h2>
+      <p class="helper">Releases the current lock. Deletes the row only if <code>owner_uid</code> and <code>created_at</code> still match what the page showed.</p>
 <pre>Request
 {
   "owner_uid": "5f0c7a1e-91d2-4c0b-8a77-0e6b2a1d3c54",
@@ -329,47 +366,39 @@ pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px
 }</pre>
     </div>
   </section>
-</main>
-
-<!-- ===================== CONFIGURE MODAL ===================== -->
-<div class="backdrop" id="cfgModal" role="dialog" aria-modal="true" aria-labelledby="cfgTitle">
-  <div class="modal">
-    <header><h2 id="cfgTitle" style="margin:0">Configure Drain Guard</h2><button class="x" type="button" data-close aria-label="Close">×</button></header>
-    <div class="body">
-      <div class="field">
-        <label class="toggle"><input type="checkbox" id="dgEnabled" checked> <span id="dgEnabledLbl">Drain Guard enabled</span></label>
-        <div class="help">Deploys one admission webhook per Kubernetes cluster of this universe. It checks each pod eviction (node drain, cluster autoscaler) against the universe's health and denies unsafe ones with HTTP 429. Pod deletes and YBA's own rolling restarts are not gated.</div>
-      </div>
-
-      <div id="enableFields"></div>
-
-      <div id="disableFields" style="display:none">
-        <div class="callout warn">Disabling removes the webhooks. Node drains and autoscalers can then evict any number of this universe's masters and tservers at once.</div>
-        <div class="help">The task also drops the <code>yb_drain_guard</code> database (with its <code>drain_lock</code> table), the <code>drain_guard</code> role and its password Secret. Enabling again creates them from scratch.</div>
-      </div>
-    </div>
-    <footer>
-      <span class="note" style="margin-right:auto">Runs as a universe task. The universe is locked for other tasks while it runs.</span>
-      <button class="btn" type="button" data-close>Cancel</button>
-      <button class="btn primary" type="button" id="cfgApply">Apply</button>
-    </footer>
   </div>
 </div>
 
-<!-- ===================== UNLOCK MODAL ===================== -->
-<div class="backdrop" id="unlockModal" role="dialog" aria-modal="true" aria-labelledby="unlockTitle">
-  <div class="modal" style="max-width:560px">
-    <header><h2 id="unlockTitle" style="margin:0">Release the Drain Guard lock?</h2><button class="x" type="button" data-close aria-label="Close">×</button></header>
-    <div class="body">
-      <div id="unlockWarn"></div>
-      <dl class="kv" style="margin-bottom:14px" id="unlockRow"></dl>
-      <p class="note">Only this lock row is released. If the lock changed since this page loaded, nothing is released and the page reloads. The action is recorded in the audit log.</p>
-      <div class="field"><label for="confirmName">Type the universe name to confirm</label><input type="text" id="confirmName" placeholder="prod-payments-k8s" autocomplete="off"></div>
+<!-- Configure Drain Guard dialog -->
+<div class="backdrop" id="cfgModal" role="dialog" aria-modal="true" aria-labelledby="cfgTitle">
+  <div class="dialog">
+    <div class="dialog-title"><h4 id="cfgTitle">Configure Drain Guard</h4><button class="dialog-close" type="button" data-close aria-label="Close">×</button></div>
+    <div class="dialog-content">
+      <label class="switch"><input type="checkbox" id="dgEnabled" checked> <span id="dgEnabledLbl">Enable Drain Guard</span></label>
+      <p class="helper" style="margin:0">Deploys one admission webhook per Kubernetes cluster of this universe. It checks each pod eviction (node drain, cluster autoscaler) against the universe's health and denies unsafe ones. Pod deletes and YBA's own rolling restarts are not gated.</p>
+      <div id="disableFields" style="display:none" class="banner warn">Disabling removes the webhooks, so node drains and autoscalers can evict any number of this universe's masters and tservers at once. It also drops the <code>yb_drain_guard</code> database, its role and password Secret.</div>
     </div>
-    <footer>
-      <button class="btn" type="button" data-close>Cancel</button>
-      <button class="btn danger" type="button" id="unlockConfirm" disabled>Release lock</button>
-    </footer>
+    <div class="dialog-actions">
+      <button class="btn secondary lg" type="button" data-close>Cancel</button>
+      <button class="btn primary lg" type="button" id="cfgApply">Apply</button>
+    </div>
+  </div>
+</div>
+
+<!-- Unlock dialog -->
+<div class="backdrop" id="unlockModal" role="dialog" aria-modal="true" aria-labelledby="unlockTitle">
+  <div class="dialog">
+    <div class="dialog-title"><h4 id="unlockTitle">Release Drain Guard lock</h4><button class="dialog-close" type="button" data-close aria-label="Close">×</button></div>
+    <div class="dialog-content">
+      <div id="unlockWarn"></div>
+      <dl class="kv" id="unlockRow"></dl>
+      <p class="helper" style="margin:0">Only this lock is released. If it changed since this page loaded, nothing is released and the page reloads. The action is recorded in the audit log.</p>
+      <div><label class="input-label" for="confirmName">Type the universe name to confirm</label><input type="text" id="confirmName" placeholder="prod-payments-k8s" autocomplete="off"></div>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn secondary lg" type="button" data-close>Cancel</button>
+      <button class="btn primary lg" type="button" id="unlockConfirm" disabled>Release Lock</button>
+    </div>
   </div>
 </div>
 
@@ -378,46 +407,47 @@ pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px
   var $ = function (s) { return document.querySelector(s); };
   var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
-  // Tabs
-  $$('.tabs button').forEach(function (b) {
-    b.addEventListener('click', function () {
-      $$('.tabs button').forEach(function (x) { x.setAttribute('aria-selected', 'false'); });
-      b.setAttribute('aria-selected', 'true');
-      $$('.view').forEach(function (v) { v.classList.remove('active'); });
-      $('#view-' + b.dataset.view).classList.add('active');
-      if (b.dataset.lock) setLock(b.dataset.lock);
-    });
-  });
-
-  // Lock card states: held (validation_passed), failed (validation_failed) or free (no live row)
+  // Lock states
   var LOCKS = {
     held: {
       pill: 'warn', phase: 'validation_passed', stat: 'Held', statD: 'validation_passed · settling',
-      body: $('#lockBody').innerHTML,
-      warn: '<div class="callout bad"><b>tserver yb-tserver-2 was approved for eviction 2m 14s ago and may still be shutting down.</b> Releasing the lock lets the next eviction be checked now, before the master reports this server as down. Two tservers could then be down at once.</div>',
+      body:
+        '<dl class="kv">' +
+        '<dt>Pod</dt><dd class="mono">yb-prod-payments/yb-tserver-2</dd>' +
+        '<dt>Owner type</dt><dd>tserver</dd>' +
+        '<dt>Owner UID</dt><dd class="mono">5f0c7a1e-91d2-4c0b-8a77-0e6b2a1d3c54</dd>' +
+        '<dt>Kubernetes cluster</dt><dd>aws-london</dd>' +
+        '<dt>Reason</dt><dd class="mono">Eviction safe</dd>' +
+        '<dt>Server allowed down</dt><dd class="mono">8a3e1c90b7d24f6e9c1d5b2a7e4f3c10</dd>' +
+        '<dt>Server host</dt><dd class="mono">yb-tserver-2.yb-tservers.yb-prod-payments.svc.cluster.local</dd>' +
+        '<dt>Allowed at</dt><dd>11:52:03 UTC (2m 14s ago)</dd>' +
+        '<dt>Created / updated</dt><dd>11:51:12 UTC / 11:52:03 UTC</dd>' +
+        '<dt>Expires</dt><dd><span id="expiresIn">4m 46s</span></dd>' +
+        '</dl>',
+      warn: '<div class="banner danger"><b>tserver yb-tserver-2 was approved for eviction 2m 14s ago and may still be shutting down.</b> Releasing the lock lets the next eviction be checked now, before the master reports this server as down. Two tservers could then be down at once.</div>',
       row: '<dt>Phase</dt><dd>validation_passed</dd><dt>Pod</dt><dd class="mono">yb-prod-payments/yb-tserver-2</dd>' +
         '<dt>Owner UID</dt><dd class="mono">5f0c7a1e-91d2-4c0b-8a77-0e6b2a1d3c54</dd><dt>Created</dt><dd>11:51:12.418 UTC</dd>'
     },
     failed: {
-      pill: 'bad', phase: 'validation_failed', stat: 'Held', statD: 'validation_failed · until it expires',
+      pill: 'danger', phase: 'validation_failed', stat: 'Held', statD: 'validation_failed · until it expires',
       body:
         '<dl class="kv">' +
         '<dt>Pod</dt><dd class="mono">yb-prod-payments/yb-tserver-4</dd>' +
         '<dt>Owner type</dt><dd>tserver</dd>' +
-        '<dt>Owner UID</dt><dd class="mono">c2d81f4b-6a0e-4f57-9b3c-1e8a2d7f5b90 <span class="note">(pod UID)</span></dd>' +
+        '<dt>Owner UID</dt><dd class="mono">c2d81f4b-6a0e-4f57-9b3c-1e8a2d7f5b90</dd>' +
         '<dt>Kubernetes cluster</dt><dd>aws-frankfurt</dd>' +
         '<dt>Reason</dt><dd class="mono">Eviction unsafe: tablet 3f9e7a21c4d84b0e… would not have a quorum without this tserver</dd>' +
         '<dt>Created / updated</dt><dd>11:51:40 UTC / 11:51:44 UTC</dd>' +
         '<dt>Expires</dt><dd>28s</dd>' +
         '</dl>' +
-        '<div class="callout warn" style="margin-top:12px">The safety check refused this eviction. Retries of this pod get the same answer until the lock expires; other pods wait until then.</div>',
-      warn: '<div class="callout warn"><b>The eviction of yb-tserver-4 was refused.</b> Releasing the lock lets the next eviction, including a retry of this pod, be checked again now instead of when the lock expires.</div>',
+        '<div class="banner warn" style="margin-top:16px">The safety check refused this eviction. Retries of this pod get the same answer until the lock expires; other pods wait until then.</div>',
+      warn: '<div class="banner warn"><b>The eviction of yb-tserver-4 was refused.</b> Releasing the lock lets the next eviction, including a retry of this pod, be checked again now instead of when the lock expires.</div>',
       row: '<dt>Phase</dt><dd>validation_failed</dd><dt>Pod</dt><dd class="mono">yb-prod-payments/yb-tserver-4</dd>' +
         '<dt>Owner UID</dt><dd class="mono">c2d81f4b-6a0e-4f57-9b3c-1e8a2d7f5b90</dd><dt>Created</dt><dd>11:51:40.102 UTC</dd>'
     },
     free: {
-      pill: 'ok', phase: 'No lock', stat: 'Free', statD: 'no live drain_lock row',
-      body: '<div class="callout ok">No lock is held. The next eviction request takes the lock and runs the safety checks.</div>'
+      pill: 'ready', phase: 'No lock', stat: 'Free', statD: 'No live drain_lock row',
+      body: '<div class="banner ready">No lock is held. The next eviction request takes the lock and runs the safety checks.</div>'
     }
   };
   function setLock(state) {
@@ -428,76 +458,66 @@ pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px
     $('#lockStatD').textContent = s.statD;
     $('#lockBody').innerHTML = s.body;
     $('#unlockBtn').style.display = s.row ? '' : 'none';
-    $('#unlockBtn').disabled = false;
     if (s.row) { $('#unlockWarn').innerHTML = s.warn; $('#unlockRow').innerHTML = s.row; }
   }
-  setLock('held');
-  function showTab(sel) { $('.tabs button' + sel).click(); }
 
-  // Theme
-  $('#themeBtn').addEventListener('click', function () {
-    var cur = document.documentElement.getAttribute('data-theme');
-    var dark = cur ? cur === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-    document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
-  });
+  // Mockup state switcher
+  function show(state) {
+    $$('.mock-bar button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.state === state)); });
+    var api = state === 'api';
+    $('#view-ui').classList.toggle('active', !api);
+    $('#view-design').classList.toggle('active', api);
+    if (!api) setLock(state);
+  }
+  $$('.mock-bar button').forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.state); }); });
 
   // Actions menu
   var menu = $('#actionsMenu'), mbtn = $('#actionsBtn');
   mbtn.addEventListener('click', function (e) { e.stopPropagation(); var o = menu.classList.toggle('open'); mbtn.setAttribute('aria-expanded', String(o)); });
   document.addEventListener('click', function () { menu.classList.remove('open'); mbtn.setAttribute('aria-expanded', 'false'); });
 
+  // Dialogs
   function open(id) { $(id).classList.add('open'); }
   function closeAll() { $$('.backdrop').forEach(function (m) { m.classList.remove('open'); }); }
   $$('[data-close]').forEach(function (b) { b.addEventListener('click', closeAll); });
   $$('.backdrop').forEach(function (m) { m.addEventListener('click', function (e) { if (e.target === m) closeAll(); }); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(); });
 
-  $('#menuDG').addEventListener('click', function () { open('#cfgModal'); });
-  $('#openCfg2').addEventListener('click', function () { open('#cfgModal'); });
-
-  // Enable / disable toggle
+  // Configure Drain Guard
   var enabled = true;
   function syncCfg() {
     var on = $('#dgEnabled').checked;
-    $('#dgEnabledLbl').textContent = on ? 'Drain Guard enabled' : 'Drain Guard disabled';
-    $('#enableFields').style.display = on ? '' : 'none';
     $('#disableFields').style.display = on ? 'none' : '';
-    $('#cfgApply').textContent = on ? 'Enable Drain Guard' : 'Disable Drain Guard';
-    $('#cfgApply').className = 'btn ' + (!on && enabled ? 'danger' : 'primary');
+    $('#cfgApply').textContent = on ? 'Enable' : 'Disable';
     $('#cfgApply').disabled = on === enabled;
   }
+  $('#menuDG').addEventListener('click', function () { $('#dgEnabled').checked = enabled; syncCfg(); open('#cfgModal'); });
   $('#dgEnabled').addEventListener('change', syncCfg);
   $('#cfgApply').addEventListener('click', function () {
-    var on = $('#dgEnabled').checked;
-    if (on !== enabled) {
-      enabled = on;
-      $('#hdrPill').className = 'pill ' + (on ? 'ok' : 'bad');
-      $('#hdrPill').textContent = 'Drain Guard: ' + (on ? 'Enabling…' : 'Disabling…');
-      closeAll();
-      return;
-    }
+    enabled = $('#dgEnabled').checked;
+    $('#hdrPill').className = 'pill progress';
+    $('#hdrPill').textContent = enabled ? 'Enabling…' : 'Disabling…';
     closeAll();
   });
-  syncCfg();
 
   // Unlock
   $('#unlockBtn').addEventListener('click', function () { $('#confirmName').value = ''; $('#unlockConfirm').disabled = true; open('#unlockModal'); });
   $('#confirmName').addEventListener('input', function (e) { $('#unlockConfirm').disabled = e.target.value !== 'prod-payments-k8s'; });
   $('#unlockConfirm').addEventListener('click', function () {
     closeAll();
-    showTab('[data-lock="free"]');
-    $('#lockStatD').textContent = 'released by admin@example.com just now';
+    show('free');
+    $('#lockStatD').textContent = 'Released by admin@example.com just now';
   });
 
-  // Countdown on the lock
+  // Expiry countdown on the held lock
   var left = 4 * 60 + 46;
   setInterval(function () {
-    if (left <= 0 || !$('#expiresIn')) return;
-    left--; $('#expiresIn').textContent = Math.floor(left / 60) + 'm ' + (left % 60) + 's';
+    var el = $('#expiresIn');
+    if (left <= 0 || !el) return;
+    left--; el.textContent = Math.floor(left / 60) + 'm ' + (left % 60) + 's';
   }, 1000);
-  var ago = 4;
-  setInterval(function () { ago++; $('#refreshed').textContent = 'Refreshed ' + ago + 's ago'; }, 1000);
-  $('#refreshBtn').addEventListener('click', function () { ago = 0; $('#refreshed').textContent = 'Refreshed just now'; });
+
+  show('held');
 })();
 </script>
 </body>
