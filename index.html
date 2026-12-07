@@ -176,8 +176,11 @@ pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px
       <!-- current lock -->
       <div class="card" id="lockCard">
         <div class="row spread" style="margin-bottom:10px">
-          <h2 style="margin:0">Current lock (<code>drain_lock</code> row)</h2>
-          <span class="pill warn" id="phasePill">validation_passed</span>
+          <div class="row">
+            <h2 style="margin:0">Current lock</h2>
+            <span class="pill warn" id="phasePill">validation_passed</span>
+          </div>
+          <button class="btn danger" type="button" id="unlockBtn" style="padding:6px 12px">Unlock…</button>
         </div>
         <div id="lockBody">
           <dl class="kv">
@@ -193,9 +196,6 @@ pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px
             <dt>Expires</dt><dd><span id="expiresIn">4m 46s</span> <span class="note">(settle timeout 7m from allowed_at, DB clock)</span></dd>
           </dl>
           <div style="margin-top:10px"><div class="bar"><span id="ttlBar" style="width:32%"></span></div></div>
-        </div>
-        <div class="row" style="justify-content:flex-end">
-          <button class="btn danger" type="button" id="unlockBtn">Unlock…</button>
         </div>
       </div>
 
